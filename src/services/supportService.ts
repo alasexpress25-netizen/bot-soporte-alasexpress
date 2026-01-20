@@ -1,6 +1,7 @@
 /**
  * Servicio de IA para Soporte Web - Económico y eficiente
  * Versión 2.0 - Con soporte para múltiples carpetas de documentos
+ * Versión 2.1 - Con detección automática de idioma
  *
  * Estructura de carpetas:
  * - docs/main/      -> Documentos de la página web principal
@@ -9,6 +10,8 @@
  *
  * Usa búsqueda por palabras clave + IA solo cuando es necesario
  * para minimizar el consumo de tokens.
+ *
+ * NUEVO: Detecta el idioma del usuario y responde en el mismo idioma
  */
 
 import Groq from 'groq-sdk';
@@ -19,6 +22,146 @@ let groq: Groq | null = null;
 
 // Modelo pequeño y económico
 const MODEL_NAME = 'llama-3.1-8b-instant';
+
+// Idiomas soportados
+type SupportedLanguage = 'es' | 'en' | 'pt' | 'fr' | 'de' | 'it';
+
+// Patrones para detectar idioma - Mejorado para palabras cortas
+const languagePatterns: { lang: SupportedLanguage; patterns: RegExp[] }[] = [
+    {
+        lang: 'en',
+        patterns: [
+            /^hi$/i,
+            /^hey$/i,
+            /^hello$/i,
+            /\b(help|how|what|when|where|why|can|could|would|should|the|and|yes|no|please|thanks|thank you|I'm|I am|my|your|problem|issue|error|need|want|good morning|good afternoon|good evening)\b/i
+        ]
+    },
+    {
+        lang: 'pt',
+        patterns: [
+            /^oi$/i,
+            /^olá$/i,
+            /^opa$/i,
+            /^eai$/i,
+            /^e aí$/i,
+            /\b(ajuda|como|qual|quando|onde|porque|você|não|sim|por favor|obrigado|obrigada|meu|minha|problema|erro|preciso|quero|tenho|está|estou|bom dia|boa tarde|boa noite|tudo bem)\b/i
+        ]
+    },
+    {
+        lang: 'fr',
+        patterns: [
+            /^salut$/i,
+            /^bonjour$/i,
+            /^bonsoir$/i,
+            /\b(aide|comment|quoi|quand|où|pourquoi|vous|oui|non|s'il vous plaît|merci|mon|ma|problème|erreur|besoin|veux|je suis)\b/i
+        ]
+    },
+    {
+        lang: 'de',
+        patterns: [
+            /^hallo$/i,
+            /^guten tag$/i,
+            /\b(hilfe|wie|was|wann|wo|warum|ja|nein|bitte|danke|mein|meine|problem|fehler|brauche|will|ich bin|haben|können|guten morgen|guten abend)\b/i
+        ]
+    },
+    {
+        lang: 'it',
+        patterns: [
+            /^ciao$/i,
+            /^salve$/i,
+            /\b(aiuto|come|cosa|quando|dove|perché|sì|no|per favore|grazie|mio|mia|problema|errore|bisogno|voglio|sono|ho|buongiorno|buonasera)\b/i
+        ]
+    },
+    {
+        lang: 'es',
+        patterns: [
+            /^hola$/i,
+            /^buenas$/i,
+            /\b(ayuda|cómo|qué|cuándo|dónde|por qué|sí|no|por favor|gracias|mi|tu|problema|error|necesito|quiero|tengo|estoy|buen día|buenas tardes|buenas noches)\b/i
+        ]
+    }
+];
+
+// Mensajes de bienvenida por idioma
+const welcomeMessages: Record<SupportedLanguage, (name: string | null, category: string, catName: string) => string> = {
+    es: (name, category, catName) => {
+        const greeting = new Date().getHours() < 12 ? '¡Buen día' :
+                         new Date().getHours() < 19 ? '¡Buenas tardes' : '¡Buenas noches';
+        return `${greeting}${name ? `, ${name}` : ''}! 👋\n\nSoy el asistente de soporte de **AlasExpress**. 🚀\n\n${category !== 'main' ? `📁 Estás en la sección: **${catName}**\n` : ''}Contame tu problema o pregunta y voy a intentar ayudarte.\n\n💡 **Tip:** Mientras más detalles me des, mejor voy a poder asistirte.`;
+    },
+    en: (name, category, catName) => {
+        const greeting = new Date().getHours() < 12 ? 'Good morning' :
+                         new Date().getHours() < 19 ? 'Good afternoon' : 'Good evening';
+        return `${greeting}${name ? `, ${name}` : ''}! 👋\n\nI'm the **AlasExpress** support assistant. 🚀\n\n${category !== 'main' ? `📁 You're in: **${catName}**\n` : ''}Tell me your problem or question and I'll try to help you.\n\n💡 **Tip:** The more details you give me, the better I can assist you.`;
+    },
+    pt: (name, category, catName) => {
+        const greeting = new Date().getHours() < 12 ? 'Bom dia' :
+                         new Date().getHours() < 19 ? 'Boa tarde' : 'Boa noite';
+        return `${greeting}${name ? `, ${name}` : ''}! 👋\n\nSou o assistente de suporte da **AlasExpress**. 🚀\n\n${category !== 'main' ? `📁 Você está em: **${catName}**\n` : ''}Me conte seu problema ou pergunta e vou tentar ajudar.\n\n💡 **Dica:** Quanto mais detalhes você me der, melhor posso ajudá-lo.`;
+    },
+    fr: (name, category, catName) => {
+        const greeting = new Date().getHours() < 12 ? 'Bonjour' :
+                         new Date().getHours() < 19 ? 'Bon après-midi' : 'Bonsoir';
+        return `${greeting}${name ? `, ${name}` : ''} ! 👋\n\nJe suis l'assistant de support d'**AlasExpress**. 🚀\n\n${category !== 'main' ? `📁 Vous êtes dans : **${catName}**\n` : ''}Dites-moi votre problème ou question et je vais essayer de vous aider.\n\n💡 **Conseil :** Plus vous me donnez de détails, mieux je peux vous aider.`;
+    },
+    de: (name, category, catName) => {
+        const greeting = new Date().getHours() < 12 ? 'Guten Morgen' :
+                         new Date().getHours() < 19 ? 'Guten Tag' : 'Guten Abend';
+        return `${greeting}${name ? `, ${name}` : ''}! 👋\n\nIch bin der Support-Assistent von **AlasExpress**. 🚀\n\n${category !== 'main' ? `📁 Sie sind in: **${catName}**\n` : ''}Erzählen Sie mir Ihr Problem oder Ihre Frage und ich werde versuchen zu helfen.\n\n💡 **Tipp:** Je mehr Details Sie mir geben, desto besser kann ich Ihnen helfen.`;
+    },
+    it: (name, category, catName) => {
+        const greeting = new Date().getHours() < 12 ? 'Buongiorno' :
+                         new Date().getHours() < 19 ? 'Buon pomeriggio' : 'Buonasera';
+        return `${greeting}${name ? `, ${name}` : ''}! 👋\n\nSono l'assistente di supporto di **AlasExpress**. 🚀\n\n${category !== 'main' ? `📁 Sei in: **${catName}**\n` : ''}Dimmi il tuo problema o domanda e cercherò di aiutarti.\n\n💡 **Suggerimento:** Più dettagli mi dai, meglio posso assisterti.`;
+    }
+};
+
+// Mensajes de no encontrado por idioma
+const notFoundMessages: Record<SupportedLanguage, (name: string | null, email: string) => string> = {
+    es: (name, email) => `${name ? `${name}, ` : ''}no encontré una respuesta específica para tu consulta. 🤔\n\nTe sugiero:\n1. Revisar la sección de preguntas frecuentes\n2. Intentar describir tu problema de otra manera\n3. Contactar a nuestro equipo: ${email}\n\n¿Hay algo más en lo que pueda ayudarte?`,
+    en: (name, email) => `${name ? `${name}, ` : ''}I couldn't find a specific answer for your question. 🤔\n\nI suggest:\n1. Check the FAQ section\n2. Try describing your problem differently\n3. Contact our team: ${email}\n\nIs there anything else I can help you with?`,
+    pt: (name, email) => `${name ? `${name}, ` : ''}não encontrei uma resposta específica para sua consulta. 🤔\n\nSugiro:\n1. Verificar a seção de perguntas frequentes\n2. Tentar descrever seu problema de outra forma\n3. Contatar nossa equipe: ${email}\n\nPosso ajudar em mais alguma coisa?`,
+    fr: (name, email) => `${name ? `${name}, ` : ''}je n'ai pas trouvé de réponse spécifique à votre question. 🤔\n\nJe suggère:\n1. Consulter la section FAQ\n2. Essayer de décrire votre problème différemment\n3. Contacter notre équipe: ${email}\n\nY a-t-il autre chose que je puisse faire pour vous?`,
+    de: (name, email) => `${name ? `${name}, ` : ''}ich konnte keine spezifische Antwort auf Ihre Frage finden. 🤔\n\nIch schlage vor:\n1. Den FAQ-Bereich zu überprüfen\n2. Ihr Problem anders zu beschreiben\n3. Unser Team zu kontaktieren: ${email}\n\nKann ich Ihnen noch bei etwas anderem helfen?`,
+    it: (name, email) => `${name ? `${name}, ` : ''}non ho trovato una risposta specifica per la tua domanda. 🤔\n\nSuggerisco:\n1. Controllare la sezione FAQ\n2. Provare a descrivere il problema in modo diverso\n3. Contattare il nostro team: ${email}\n\nC'è qualcos'altro in cui posso aiutarti?`
+};
+
+/**
+ * Detecta el idioma del mensaje del usuario
+ * Prioriza coincidencias exactas (saludos cortos como "oi", "hi", "hola")
+ */
+function detectLanguage(text: string): SupportedLanguage {
+    const normalizedText = text.trim().toLowerCase();
+    let maxScore = 0;
+    let detectedLang: SupportedLanguage = 'es'; // Default español
+
+    for (const { lang, patterns } of languagePatterns) {
+        let score = 0;
+        for (const pattern of patterns) {
+            // Si es un patrón de coincidencia exacta (^...$), darle más peso
+            const isExactMatch = pattern.source.startsWith('^') && pattern.source.endsWith('$');
+
+            if (pattern.test(normalizedText)) {
+                score += isExactMatch ? 10 : 1; // Coincidencia exacta vale 10 puntos
+            }
+
+            // También contar matches normales
+            const matches = text.match(pattern);
+            if (matches && !isExactMatch) {
+                score += matches.length;
+            }
+        }
+
+        if (score > maxScore) {
+            maxScore = score;
+            detectedLang = lang;
+        }
+    }
+
+    console.log(`🌍 Texto: "${normalizedText}" -> Idioma: ${detectedLang} (score: ${maxScore})`);
+    return detectedLang;
+}
 
 // Estructura para documentos con categorías
 interface HelpDocument {
@@ -251,26 +394,39 @@ function searchInDocuments(query: string, category?: string): { document: HelpDo
 
 /**
  * Genera una respuesta humanizada basada en el documento encontrado
+ * NUEVO: Responde en el idioma detectado del usuario
  */
 async function generateResponse(
     userMessage: string,
     documentContent: string,
-    userName: string | null
+    userName: string | null,
+    language: SupportedLanguage
 ): Promise<string> {
     if (!groq) {
         return documentContent;
     }
+
+    const languageInstructions: Record<SupportedLanguage, string> = {
+        es: 'Respondé en español de forma amigable usando "vos" en lugar de "tú". Sé breve (máximo 3-4 oraciones).',
+        en: 'Respond in English in a friendly manner. Be brief (maximum 3-4 sentences).',
+        pt: 'Responda em português de forma amigável usando "você". Seja breve (máximo 3-4 frases).',
+        fr: 'Répondez en français de manière amicale en utilisant "vous". Soyez bref (maximum 3-4 phrases).',
+        de: 'Antworten Sie auf Deutsch freundlich mit "Sie". Seien Sie kurz (maximal 3-4 Sätze).',
+        it: 'Rispondi in italiano in modo amichevole usando "tu". Sii breve (massimo 3-4 frasi).'
+    };
 
     try {
         const completion = await groq.chat.completions.create({
             messages: [
                 {
                     role: 'system',
-                    content: `Sos un asistente de soporte amigable. Respondé de forma concisa.
+                    content: `Sos un asistente de soporte amigable.
+${languageInstructions[language]}
 Usuario: ${userName || 'Cliente'}
-Usá la información del documento para responder. Sé breve (máximo 3-4 oraciones).
+Usá la información del documento para responder.
 Si la solución tiene pasos, listalos de forma clara.
-No inventes información que no esté en el documento.`
+No inventes información que no esté en el documento.
+IMPORTANTE: Aunque el documento esté en español, tu respuesta DEBE ser en ${language === 'es' ? 'español' : language === 'en' ? 'inglés' : language === 'pt' ? 'portugués' : language === 'fr' ? 'francés' : language === 'de' ? 'alemán' : 'italiano'}.`
                 },
                 {
                     role: 'user',
@@ -298,6 +454,7 @@ export interface SupportResponse {
 
 /**
  * Procesa un mensaje de soporte y devuelve la respuesta
+ * NUEVO: Detecta el idioma y responde en el mismo idioma
  */
 export async function handleSupportMessage(
     userMessage: string,
@@ -305,14 +462,18 @@ export async function handleSupportMessage(
     category: string,
     supportEmail: string
 ): Promise<SupportResponse> {
+    // Detectar idioma del mensaje
+    const language = detectLanguage(userMessage);
+    console.log(`🌍 Idioma detectado: ${language}`);
+
     // Paso 1: Buscar en documentos (GRATIS - sin IA)
     const docMatch = searchInDocuments(userMessage, category === 'main' ? category : undefined);
 
     if (docMatch && docMatch.score >= 5) {
         console.log(`📄 Documento encontrado: ${docMatch.document.filename} (score: ${docMatch.score})`);
 
-        // Generar respuesta humanizada
-        const response = await generateResponse(userMessage, docMatch.document.content, userName);
+        // Generar respuesta humanizada en el idioma del usuario
+        const response = await generateResponse(userMessage, docMatch.document.content, userName, language);
 
         return {
             found: true,
@@ -324,49 +485,60 @@ export async function handleSupportMessage(
 
     // Paso 2: Si hay coincidencia parcial, usarla
     if (docMatch) {
-        const response = await generateResponse(userMessage, docMatch.document.content, userName);
+        const response = await generateResponse(userMessage, docMatch.document.content, userName, language);
+
+        // Mensaje de seguimiento en el idioma detectado
+        const followUp: Record<SupportedLanguage, string> = {
+            es: `\n\n¿Esto resolvió tu problema? Si no, podés escribir a: ${supportEmail}`,
+            en: `\n\nDid this solve your problem? If not, you can write to: ${supportEmail}`,
+            pt: `\n\nIsso resolveu seu problema? Se não, você pode escrever para: ${supportEmail}`,
+            fr: `\n\nCela a-t-il résolu votre problème ? Si non, vous pouvez écrire à: ${supportEmail}`,
+            de: `\n\nHat das Ihr Problem gelöst? Wenn nicht, können Sie schreiben an: ${supportEmail}`,
+            it: `\n\nQuesto ha risolto il tuo problema? Se no, puoi scrivere a: ${supportEmail}`
+        };
+
         return {
             found: true,
-            message: response + `\n\n¿Esto resolvió tu problema? Si no, podés escribir a: ${supportEmail}`,
+            message: response + followUp[language],
             needsHumanSupport: false,
             category: docMatch.document.category
         };
     }
 
-    // Paso 3: No encontramos solución - ofrecer ayuda general
+    // Paso 3: No encontramos solución - ofrecer ayuda general en el idioma del usuario
     return {
         found: false,
-        message: `${userName ? `${userName}, ` : ''}no encontré una respuesta específica para tu consulta. 🤔
-
-Te sugiero:
-1. Revisar la sección de preguntas frecuentes
-2. Intentar describir tu problema de otra manera
-3. Contactar a nuestro equipo: ${supportEmail}
-
-¿Hay algo más en lo que pueda ayudarte?`,
+        message: notFoundMessages[language](userName, supportEmail),
         needsHumanSupport: true,
         category: 'general'
     };
 }
 
 /**
- * Respuesta de bienvenida según categoría
+ * Respuesta de bienvenida según categoría e idioma
+ * Detecta el idioma del nombre o usa español por defecto
  */
-export function getWelcomeMessage(userName: string | null, category: string): string {
-    const greeting = new Date().getHours() < 12 ? '¡Buen día' :
-                     new Date().getHours() < 19 ? '¡Buenas tardes' : '¡Buenas noches';
-
+export function getWelcomeMessage(userName: string | null, category: string, userLanguage?: string): string {
     const catInfo = categories.get(category);
     const catName = catInfo?.name || 'General';
 
-    return `${greeting}${userName ? `, ${userName}` : ''}! 👋
+    // Detectar idioma del usuario (del nombre o parámetro)
+    let language: SupportedLanguage = 'es';
+    if (userLanguage) {
+        const validLangs: SupportedLanguage[] = ['es', 'en', 'pt', 'fr', 'de', 'it'];
+        if (validLangs.includes(userLanguage as SupportedLanguage)) {
+            language = userLanguage as SupportedLanguage;
+        }
+    }
 
-Soy el asistente de soporte de **AlasExpress**. 🚀
+    return welcomeMessages[language](userName, category, catName);
+}
 
-${category !== 'main' ? `📁 Estás en la sección: **${catName}**\n` : ''}
-Contame tu problema o pregunta y voy a intentar ayudarte.
-
-💡 **Tip:** Mientras más detalles me des, mejor voy a poder asistirte.`;
+/**
+ * Obtener el idioma detectado de un mensaje (exportado para uso externo)
+ */
+export function getDetectedLanguage(text: string): string {
+    return detectLanguage(text);
 }
 
 /**
