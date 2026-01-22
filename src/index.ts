@@ -67,6 +67,7 @@ interface ChatSession {
     id: string;
     userName: string;
     category?: string;
+    language?: string;
     messages: { role: 'user' | 'bot'; content: string; timestamp: Date }[];
     createdAt: Date;
     lastActivity: Date;
@@ -140,15 +141,17 @@ io.on('connection', (socket) => {
     console.log(`🔌 Cliente conectado: ${socket.id}`);
 
     // Iniciar chat
-    socket.on('start_chat', async (data: { userName: string; category?: string }) => {
+    socket.on('start_chat', async (data: { userName: string; category?: string; language?: string }) => {
         const sessionId = uuidv4();
         const userName = data.userName || 'Visitante';
         const category = data.category || 'main';
+        const language = data.language || 'es';
 
         const session: ChatSession = {
             id: sessionId,
             userName,
             category,
+            language, // Guardar idioma en la sesión
             messages: [],
             createdAt: new Date(),
             lastActivity: new Date()
@@ -157,8 +160,8 @@ io.on('connection', (socket) => {
         chatSessions.set(sessionId, session);
         socket.join(sessionId);
 
-        // Enviar mensaje de bienvenida
-        const welcomeMsg = getWelcomeMessage(userName, category);
+        // Enviar mensaje de bienvenida en el idioma del usuario
+        const welcomeMsg = getWelcomeMessage(userName, category, language);
         session.messages.push({ role: 'bot', content: welcomeMsg, timestamp: new Date() });
 
         socket.emit('chat_started', {
@@ -167,7 +170,7 @@ io.on('connection', (socket) => {
             categories: getAvailableCategories()
         });
 
-        console.log(`💬 Chat iniciado: ${sessionId.substring(0, 8)} - ${userName} (${category})`);
+        console.log(`💬 Chat iniciado: ${sessionId.substring(0, 8)} - ${userName} (${category}) [${language}]`);
     });
 
     // Mensaje del usuario

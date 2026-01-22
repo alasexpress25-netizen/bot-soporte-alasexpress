@@ -221,28 +221,62 @@
         .hidden {
             display: none !important;
         }
+        /* Language Selector */
+        .language-selector {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+        .lang-btn {
+            padding: 8px 16px;
+            border: 2px solid #ddd;
+            border-radius: 20px;
+            background: white;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .lang-btn:hover {
+            border-color: #667eea;
+            background: #f8f9ff;
+        }
+        .lang-btn.active {
+            border-color: #667eea;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
     </style>
 </head>
 <body>
     <div class="chat-container">
         <div class="chat-header">
-            <h1>🚀 Soporte AlasExpress</h1>
-            <p>Estamos para ayudarte</p>
+            <h1>🚀 <span id="headerTitle">Soporte AlasExpress</span></h1>
+            <p id="headerSubtitle">Estamos para ayudarte</p>
         </div>
 
         <!-- Welcome Screen -->
         <div id="welcomeScreen" class="chat-messages welcome-screen">
-            <h2>👋 ¡Hola!</h2>
-            <p>Soy el asistente de soporte. ¿Cómo te llamás?</p>
+            <!-- Language Selector -->
+            <div class="language-selector">
+                <button class="lang-btn active" data-lang="es">🇪🇸 ES</button>
+                <button class="lang-btn" data-lang="en">🇺🇸 EN</button>
+                <button class="lang-btn" data-lang="pt">🇧🇷 PT</button>
+            </div>
+            <h2 id="welcomeTitle">👋 ¡Hola!</h2>
+            <p id="welcomeSubtitle">Soy el asistente de soporte. ¿Cómo te llamás?</p>
             <input type="text" id="nameInput" class="name-input" placeholder="Tu nombre..." maxlength="50">
             <button id="startBtn" class="start-btn">Iniciar Chat</button>
         </div>
 
         <!-- Category Selector -->
         <div id="categorySelector" class="category-selector hidden">
-            <button class="category-btn active" data-category="main">🏠 Web</button>
-            <button class="category-btn" data-category="apps">📱 Apps</button>
-            <button class="category-btn" data-category="general">❓ General</button>
+            <button class="category-btn active" data-category="main" id="catWeb">🏠 Web</button>
+            <button class="category-btn" data-category="apps" id="catApps">📱 Apps</button>
+            <button class="category-btn" data-category="general" id="catGeneral">❓ General</button>
         </div>
 
         <!-- Chat Messages -->
@@ -269,6 +303,90 @@
         const socket = io();
         let sessionId = null;
         let currentCategory = 'main';
+        let currentLanguage = localStorage.getItem('alas_support_lang') || 'es';
+
+        // ==================== TRADUCCIONES ====================
+        const translations = {
+            es: {
+                headerTitle: 'Soporte AlasExpress',
+                headerSubtitle: 'Estamos para ayudarte',
+                welcomeTitle: '👋 ¡Hola!',
+                welcomeSubtitle: 'Soy el asistente de soporte. ¿Cómo te llamás?',
+                namePlaceholder: 'Tu nombre...',
+                startBtn: 'Iniciar Chat',
+                messagePlaceholder: 'Escribí tu mensaje...',
+                catWeb: '🏠 Web',
+                catApps: '📱 Apps',
+                catGeneral: '❓ General',
+                errorMessage: '⚠️ Ocurrió un error. Por favor intentá de nuevo.'
+            },
+            en: {
+                headerTitle: 'AlasExpress Support',
+                headerSubtitle: 'We are here to help',
+                welcomeTitle: '👋 Hello!',
+                welcomeSubtitle: "I'm the support assistant. What's your name?",
+                namePlaceholder: 'Your name...',
+                startBtn: 'Start Chat',
+                messagePlaceholder: 'Type your message...',
+                catWeb: '🏠 Web',
+                catApps: '📱 Apps',
+                catGeneral: '❓ General',
+                errorMessage: '⚠️ An error occurred. Please try again.'
+            },
+            pt: {
+                headerTitle: 'Suporte AlasExpress',
+                headerSubtitle: 'Estamos aqui para ajudar',
+                welcomeTitle: '👋 Olá!',
+                welcomeSubtitle: 'Sou o assistente de suporte. Qual é o seu nome?',
+                namePlaceholder: 'Seu nome...',
+                startBtn: 'Iniciar Chat',
+                messagePlaceholder: 'Digite sua mensagem...',
+                catWeb: '🏠 Web',
+                catApps: '📱 Apps',
+                catGeneral: '❓ Geral',
+                errorMessage: '⚠️ Ocorreu um erro. Por favor tente novamente.'
+            }
+        };
+
+        // Aplicar traducciones a la UI
+        function applyTranslations() {
+            const t = translations[currentLanguage];
+
+            // Header
+            document.getElementById('headerTitle').textContent = t.headerTitle;
+            document.getElementById('headerSubtitle').textContent = t.headerSubtitle;
+
+            // Welcome screen
+            document.getElementById('welcomeTitle').textContent = t.welcomeTitle;
+            document.getElementById('welcomeSubtitle').textContent = t.welcomeSubtitle;
+            document.getElementById('nameInput').placeholder = t.namePlaceholder;
+            document.getElementById('startBtn').textContent = t.startBtn;
+
+            // Chat
+            document.getElementById('messageInput').placeholder = t.messagePlaceholder;
+
+            // Categories
+            document.getElementById('catWeb').innerHTML = t.catWeb;
+            document.getElementById('catApps').innerHTML = t.catApps;
+            document.getElementById('catGeneral').innerHTML = t.catGeneral;
+
+            // Update language buttons
+            document.querySelectorAll('.lang-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.lang === currentLanguage);
+            });
+        }
+
+        // Language selector handlers
+        document.querySelectorAll('.lang-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                currentLanguage = btn.dataset.lang;
+                localStorage.setItem('alas_support_lang', currentLanguage);
+                applyTranslations();
+            });
+        });
+
+        // Apply translations on load
+        applyTranslations();
 
         // Elements
         const welcomeScreen = document.getElementById('welcomeScreen');
@@ -283,8 +401,8 @@
 
         // Start chat
         function startChat() {
-            const userName = nameInput.value.trim() || 'Visitante';
-            socket.emit('start_chat', { userName, category: currentCategory });
+            const userName = nameInput.value.trim() || (currentLanguage === 'en' ? 'Visitor' : currentLanguage === 'pt' ? 'Visitante' : 'Visitante');
+            socket.emit('start_chat', { userName, category: currentCategory, language: currentLanguage });
         }
 
         startBtn.addEventListener('click', startChat);
@@ -365,7 +483,8 @@
 
         // Error handling
         socket.on('error', (data) => {
-            addMessage('⚠️ ' + data.message, 'bot');
+            const t = translations[currentLanguage];
+            addMessage(t.errorMessage + ' ' + data.message, 'bot');
         });
     </script>
 </body>
