@@ -303,7 +303,24 @@
         const socket = io();
         let sessionId = null;
         let currentCategory = 'main';
-        let currentLanguage = localStorage.getItem('alas_support_lang') || 'es';
+
+        // Detectar parámetros de URL
+        const urlParams = new URLSearchParams(window.location.search);
+        const intentParam = urlParams.get('intent');
+        const langParam = urlParams.get('lang');
+        const isQuieroBotIntent = intentParam === 'quiero_bot';
+
+        // Usar idioma del parámetro URL, o del localStorage, o detectar del navegador
+        let currentLanguage = langParam || localStorage.getItem('alas_support_lang') || 'es';
+
+        // Validar que sea un idioma soportado
+        if (!['es', 'en', 'pt'].includes(currentLanguage)) {
+            const browserLang = navigator.language.slice(0, 2);
+            currentLanguage = ['es', 'en', 'pt'].includes(browserLang) ? browserLang : 'es';
+        }
+
+        // Guardar el idioma
+        localStorage.setItem('alas_support_lang', currentLanguage);
 
         // ==================== TRADUCCIONES ====================
         const translations = {
@@ -318,7 +335,22 @@
                 catWeb: '🏠 Web',
                 catApps: '📱 Apps',
                 catGeneral: '❓ General',
-                errorMessage: '⚠️ Ocurrió un error. Por favor intentá de nuevo.'
+                errorMessage: '⚠️ Ocurrió un error. Por favor intentá de nuevo.',
+                // Intent quiero_bot - Mensajes empáticos
+                intentWelcome: '🎉 ¡Bienvenido! Nos alegra mucho que te interese nuestro Bot de Turnos con IA. Estás en el lugar correcto para transformar la forma en que gestionás tu negocio.',
+                intentQuestion: 'Quiero información sobre el Bot de Turnos ServicePro',
+                intentPreForm: '📋 ¡Excelente! Para brindarte una atención personalizada y contarte cómo podemos ayudarte, dejanos tus datos y nos comunicamos con vos en menos de 24 horas.',
+                formTitle: '📋 ¡Queremos conocerte!',
+                formSubtitle: 'Completá el formulario y nos comunicamos con vos en breve para configurar tu bot.',
+                formName: 'Nombre completo',
+                formEmail: 'Email',
+                formPhone: 'Teléfono / WhatsApp',
+                formBusiness: 'Nombre de tu negocio',
+                formCity: 'Ciudad',
+                formObservations: 'Observaciones / ¿Qué tipo de negocio tenés?',
+                formSubmit: 'Enviar y ser contactado 🚀',
+                formSuccess: '✅ ¡Gracias! Recibimos tus datos. Te contactamos pronto.',
+                formError: '❌ Error al enviar. Intentá de nuevo.'
             },
             en: {
                 headerTitle: 'AlasExpress Support',
@@ -331,7 +363,22 @@
                 catWeb: '🏠 Web',
                 catApps: '📱 Apps',
                 catGeneral: '❓ General',
-                errorMessage: '⚠️ An error occurred. Please try again.'
+                errorMessage: '⚠️ An error occurred. Please try again.',
+                // Intent quiero_bot - Warm messages
+                intentWelcome: "🎉 Welcome! We're so glad you're interested in our AI Booking Bot. You're in the right place to transform how you manage your business.",
+                intentQuestion: 'I want information about the ServicePro Booking Bot',
+                intentPreForm: "📋 Excellent! To provide you with personalized attention and tell you how we can help, leave us your details and we'll contact you within 24 hours.",
+                formTitle: '📋 We want to meet you!',
+                formSubtitle: 'Fill out the form and we will contact you shortly to set up your bot.',
+                formName: 'Full name',
+                formEmail: 'Email',
+                formPhone: 'Phone / WhatsApp',
+                formBusiness: 'Business name',
+                formCity: 'City',
+                formObservations: 'Comments / What type of business do you have?',
+                formSubmit: 'Send and get contacted 🚀',
+                formSuccess: '✅ Thanks! We received your info. We will contact you soon.',
+                formError: '❌ Error sending. Please try again.'
             },
             pt: {
                 headerTitle: 'Suporte AlasExpress',
@@ -344,7 +391,22 @@
                 catWeb: '🏠 Web',
                 catApps: '📱 Apps',
                 catGeneral: '❓ Geral',
-                errorMessage: '⚠️ Ocorreu um erro. Por favor tente novamente.'
+                errorMessage: '⚠️ Ocorreu um erro. Por favor tente novamente.',
+                // Intent quiero_bot - Mensagens calorosas
+                intentWelcome: '🎉 Bem-vindo! Ficamos muito felizes que você tenha interesse no nosso Bot de Agendamentos com IA. Você está no lugar certo para transformar a forma como gerencia seu negócio.',
+                intentQuestion: 'Quero informações sobre o Bot de Agendamentos ServicePro',
+                intentPreForm: '📋 Excelente! Para oferecer um atendimento personalizado e contar como podemos ajudá-lo, deixe seus dados e entraremos em contato em menos de 24 horas.',
+                formTitle: '📋 Queremos conhecer você!',
+                formSubtitle: 'Preencha o formulário e entraremos em contato em breve para configurar seu bot.',
+                formName: 'Nome completo',
+                formEmail: 'Email',
+                formPhone: 'Telefone / WhatsApp',
+                formBusiness: 'Nome do negócio',
+                formCity: 'Cidade',
+                formObservations: 'Observações / Que tipo de negócio você tem?',
+                formSubmit: 'Enviar e ser contatado 🚀',
+                formSuccess: '✅ Obrigado! Recebemos seus dados. Entraremos em contato em breve.',
+                formError: '❌ Erro ao enviar. Tente novamente.'
             }
         };
 
@@ -400,15 +462,27 @@
         const typingIndicator = document.getElementById('typingIndicator');
 
         // Start chat
-        function startChat() {
-            const userName = nameInput.value.trim() || (currentLanguage === 'en' ? 'Visitor' : currentLanguage === 'pt' ? 'Visitante' : 'Visitante');
-            socket.emit('start_chat', { userName, category: currentCategory, language: currentLanguage });
+        function startChat(autoUserName = null) {
+            const userName = autoUserName || nameInput.value.trim() || (currentLanguage === 'en' ? 'Visitor' : currentLanguage === 'pt' ? 'Visitante' : 'Visitante');
+            socket.emit('start_chat', { userName, category: 'apps', language: currentLanguage });
         }
 
-        startBtn.addEventListener('click', startChat);
+        startBtn.addEventListener('click', () => startChat());
         nameInput.addEventListener('keypress', (e) => {
             if (e.key === 'Enter') startChat();
         });
+
+        // Si viene con intent=quiero_bot, iniciar automáticamente
+        if (isQuieroBotIntent) {
+            // El idioma ya se detectó arriba (del parámetro URL o localStorage)
+            applyTranslations();
+
+            // Iniciar chat automáticamente con nombre según idioma
+            setTimeout(() => {
+                const autoName = currentLanguage === 'en' ? 'Interested User' : currentLanguage === 'pt' ? 'Usuário Interessado' : 'Usuario Interesado';
+                startChat(autoName);
+            }, 500);
+        }
 
         // Chat started
         socket.on('chat_started', (data) => {
@@ -418,7 +492,20 @@
             chatMessages.classList.remove('hidden');
             chatInputArea.classList.remove('hidden');
 
-            addMessage(data.message, 'bot');
+            // Si es intent quiero_bot, mostrar mensaje especial y enviar pregunta automática
+            if (isQuieroBotIntent) {
+                const t = translations[currentLanguage];
+                addMessage(t.intentWelcome, 'bot');
+
+                // Enviar pregunta automática después de un breve delay
+                setTimeout(() => {
+                    addMessage(t.intentQuestion, 'user');
+                    socket.emit('user_message', { sessionId, message: t.intentQuestion });
+                }, 1000);
+            } else {
+                addMessage(data.message, 'bot');
+            }
+
             messageInput.focus();
         });
 
@@ -465,7 +552,109 @@
         socket.on('bot_message', (data) => {
             addMessage(data.message, 'bot');
             sendBtn.disabled = false;
+
+            // Si es intent quiero_bot y el mensaje es largo (info del bot), mostrar formulario después
+            if (isQuieroBotIntent && data.message.length > 200) {
+                setTimeout(() => {
+                    showContactForm();
+                }, 2000);
+            }
         });
+
+        // Mostrar formulario de contacto
+        function showContactForm() {
+            const t = translations[currentLanguage];
+
+            // Mensaje empático antes del formulario
+            addMessage(t.intentPreForm, 'bot');
+
+            // Pequeño delay para que se vea el mensaje primero
+            setTimeout(() => {
+                const formHtml = `
+                <div style="background: linear-gradient(135deg, #667eea15, #764ba215); border: 2px solid #667eea; border-radius: 16px; padding: 20px; margin-top: 10px;">
+                    <h3 style="color: #667eea; margin-bottom: 8px; font-size: 1.1rem;">${t.formTitle}</h3>
+                    <p style="color: #666; font-size: 0.85rem; margin-bottom: 15px;">${t.formSubtitle}</p>
+                    <form id="contactForm" action="https://formspree.io/f/xzzeqpjq" method="POST" style="display: flex; flex-direction: column; gap: 10px;">
+                        <input type="hidden" name="_subject" value="🤖 Nuevo interesado en Bot ServicePro">
+                        <input type="hidden" name="intent" value="quiero_bot">
+                        <input type="hidden" name="language" value="${currentLanguage}">
+                        <input type="text" name="name" placeholder="${t.formName}" required style="padding: 10px 14px; border: 1px solid #ddd; border-radius: 8px; font-size: 0.9rem;">
+                        <input type="email" name="email" placeholder="${t.formEmail}" required style="padding: 10px 14px; border: 1px solid #ddd; border-radius: 8px; font-size: 0.9rem;">
+                        <input type="tel" name="phone" placeholder="${t.formPhone}" required style="padding: 10px 14px; border: 1px solid #ddd; border-radius: 8px; font-size: 0.9rem;">
+                        <input type="text" name="business" placeholder="${t.formBusiness}" required style="padding: 10px 14px; border: 1px solid #ddd; border-radius: 8px; font-size: 0.9rem;">
+                        <input type="text" name="city" placeholder="${t.formCity}" style="padding: 10px 14px; border: 1px solid #ddd; border-radius: 8px; font-size: 0.9rem;">
+                        <textarea name="observations" placeholder="${t.formObservations}" rows="3" style="padding: 10px 14px; border: 1px solid #ddd; border-radius: 8px; font-size: 0.9rem; resize: vertical; font-family: inherit;"></textarea>
+                        <button type="submit" style="padding: 12px; background: linear-gradient(135deg, #667eea, #764ba2); color: white; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 0.95rem; margin-top: 5px;">${t.formSubmit}</button>
+                    </form>
+                    <div id="formResult" style="display: none; margin-top: 10px; padding: 12px; border-radius: 8px; text-align: center;"></div>
+                </div>
+            `;
+
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message bot';
+            const contentDiv = document.createElement('div');
+            contentDiv.className = 'message-content';
+            contentDiv.style.maxWidth = '95%';
+            contentDiv.style.padding = '0';
+            contentDiv.style.background = 'transparent';
+            contentDiv.style.boxShadow = 'none';
+            contentDiv.innerHTML = formHtml;
+            messageDiv.appendChild(contentDiv);
+            chatMessages.insertBefore(messageDiv, typingIndicator);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+
+            // Manejar envío del formulario
+            setTimeout(() => {
+                const form = document.getElementById('contactForm');
+                const formResult = document.getElementById('formResult');
+
+                if (form) {
+                    form.addEventListener('submit', async (e) => {
+                        e.preventDefault();
+                        const submitBtn = form.querySelector('button[type="submit"]');
+                        submitBtn.disabled = true;
+                        submitBtn.textContent = '⏳ Enviando...';
+
+                        try {
+                            const formData = new FormData(form);
+                            const response = await fetch(form.action, {
+                                method: 'POST',
+                                body: formData,
+                                headers: { 'Accept': 'application/json' }
+                            });
+
+                            if (response.ok) {
+                                form.style.display = 'none';
+                                formResult.style.display = 'block';
+                                formResult.style.background = '#d4edda';
+                                formResult.style.color = '#155724';
+                                formResult.textContent = t.formSuccess;
+
+                                // Mensaje adicional del bot
+                                setTimeout(() => {
+                                    const thankMsg = currentLanguage === 'en'
+                                        ? "Great! Our team will contact you within 24 hours. In the meantime, you can try the demo at the link above. 😊"
+                                        : currentLanguage === 'pt'
+                                        ? "Ótimo! Nossa equipe entrará em contato em até 24 horas. Enquanto isso, você pode testar o demo no link acima. 😊"
+                                        : "¡Genial! Nuestro equipo se comunicará con vos en las próximas 24 horas. Mientras tanto, podés probar el demo en el link de arriba. 😊";
+                                    addMessage(thankMsg, 'bot');
+                                }, 1000);
+                            } else {
+                                throw new Error('Form submission failed');
+                            }
+                        } catch (error) {
+                            formResult.style.display = 'block';
+                            formResult.style.background = '#f8d7da';
+                            formResult.style.color = '#721c24';
+                            formResult.textContent = t.formError;
+                            submitBtn.disabled = false;
+                            submitBtn.textContent = t.formSubmit;
+                        }
+                    });
+                }
+            }, 100);
+            }, 800); // Delay para ver el mensaje empático primero
+        }
 
         // Add message to chat
         function addMessage(text, sender) {
