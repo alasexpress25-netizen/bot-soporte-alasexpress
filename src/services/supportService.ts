@@ -1,17 +1,17 @@
 /**
- * Servicio de IA para Soporte Web - Económico y eficiente
- * Versión 2.0 - Con soporte para múltiples carpetas de documentos
- * Versión 2.1 - Con detección automática de idioma
+ * Servicio de IA para Soporte Web - Versión 3.0 MEJORADA
+ *
+ * MEJORAS:
+ * - Búsqueda mejorada con múltiples coincidencias
+ * - Menú interactivo: muestra temas encontrados para elegir
+ * - Listado de documentos disponibles cuando no encuentra
+ * - El usuario puede explorar los documentos manualmente
+ * - Sistema de estados para conversación más fluida
  *
  * Estructura de carpetas:
  * - docs/main/      -> Documentos de la página web principal
- * - docs/apps/      -> Documentos sobre las apps
+ * - docs/apps/      -> Documentos sobre las apps (Service Pro, etc.)
  * - docs/servicios/ -> Otros servicios
- *
- * Usa búsqueda por palabras clave + IA solo cuando es necesario
- * para minimizar el consumo de tokens.
- *
- * NUEVO: Detecta el idioma del usuario y responde en el mismo idioma
  */
 
 import Groq from 'groq-sdk';
@@ -24,142 +24,148 @@ let groq: Groq | null = null;
 const MODEL_NAME = 'llama-3.1-8b-instant';
 
 // Idiomas soportados
-type SupportedLanguage = 'es' | 'en' | 'pt' | 'fr' | 'de' | 'it';
+type SupportedLanguage = 'es' | 'en' | 'pt';
 
-// Patrones para detectar idioma - Mejorado para palabras cortas
+// Estado de conversación del usuario
+interface ConversationState {
+    mode: 'normal' | 'selecting_topic' | 'browsing_docs' | 'viewing_doc';
+    foundTopics?: { title: string; filename: string; category: string; score: number }[];
+    currentDoc?: string;
+    language: SupportedLanguage;
+}
+
+// Cache de estados por sesión
+const conversationStates = new Map<string, ConversationState>();
+
+// Patrones para detectar idioma
 const languagePatterns: { lang: SupportedLanguage; patterns: RegExp[] }[] = [
     {
         lang: 'en',
         patterns: [
-            /^hi$/i,
-            /^hey$/i,
-            /^hello$/i,
-            /\b(help|how|what|when|where|why|can|could|would|should|the|and|yes|no|please|thanks|thank you|I'm|I am|my|your|problem|issue|error|need|want|good morning|good afternoon|good evening)\b/i
+            /^hi$/i, /^hey$/i, /^hello$/i,
+            /\b(help|how|what|when|where|why|can|could|would|should|the|yes|no|please|thanks|thank you|I'm|I am|my|your|problem|issue|error|need|want)\b/i
         ]
     },
     {
         lang: 'pt',
         patterns: [
-            /^oi$/i,
-            /^olá$/i,
-            /^opa$/i,
-            /^eai$/i,
-            /^e aí$/i,
-            /\b(ajuda|como|qual|quando|onde|porque|você|não|sim|por favor|obrigado|obrigada|meu|minha|problema|erro|preciso|quero|tenho|está|estou|bom dia|boa tarde|boa noite|tudo bem)\b/i
-        ]
-    },
-    {
-        lang: 'fr',
-        patterns: [
-            /^salut$/i,
-            /^bonjour$/i,
-            /^bonsoir$/i,
-            /\b(aide|comment|quoi|quand|où|pourquoi|vous|oui|non|s'il vous plaît|merci|mon|ma|problème|erreur|besoin|veux|je suis)\b/i
-        ]
-    },
-    {
-        lang: 'de',
-        patterns: [
-            /^hallo$/i,
-            /^guten tag$/i,
-            /\b(hilfe|wie|was|wann|wo|warum|ja|nein|bitte|danke|mein|meine|problem|fehler|brauche|will|ich bin|haben|können|guten morgen|guten abend)\b/i
-        ]
-    },
-    {
-        lang: 'it',
-        patterns: [
-            /^ciao$/i,
-            /^salve$/i,
-            /\b(aiuto|come|cosa|quando|dove|perché|sì|no|per favore|grazie|mio|mia|problema|errore|bisogno|voglio|sono|ho|buongiorno|buonasera)\b/i
+            /^oi$/i, /^olá$/i, /^opa$/i, /^eai$/i,
+            /\b(ajuda|como|qual|quando|onde|porque|você|não|sim|por favor|obrigado|meu|minha|problema|erro|preciso|quero|tenho)\b/i
         ]
     },
     {
         lang: 'es',
         patterns: [
-            /^hola$/i,
-            /^buenas$/i,
-            /\b(ayuda|cómo|qué|cuándo|dónde|por qué|sí|no|por favor|gracias|mi|tu|problema|error|necesito|quiero|tengo|estoy|buen día|buenas tardes|buenas noches)\b/i
+            /^hola$/i, /^buenas$/i,
+            /\b(ayuda|cómo|qué|cuándo|dónde|por qué|sí|no|por favor|gracias|mi|tu|problema|error|necesito|quiero|tengo)\b/i
         ]
     }
 ];
+
+// Traducciones del sistema de menú
+const menuTexts: Record<SupportedLanguage, {
+    foundTopics: (count: number) => string;
+    selectTopic: string;
+    topicSelected: (title: string) => string;
+    notFound: (email: string) => string;
+    browseDocsOption: string;
+    availableDocs: string;
+    selectDocNumber: string;
+    docContent: (title: string) => string;
+    backToMenu: string;
+    invalidOption: string;
+    contactSupport: (email: string) => string;
+    askAnother: string;
+}> = {
+    es: {
+        foundTopics: (count) => `📚 Encontré **${count} tema(s) relacionado(s)**:\n`,
+        selectTopic: `\n\n👉 **Escribí el número** del tema que te interesa, o escribí tu pregunta de otra forma.`,
+        topicSelected: (title) => `📖 **${title}**\n\n`,
+        notFound: (email) => `🤔 No encontré información específica sobre eso.\n\n**Pero puedo ayudarte de otras formas:**\n\n`,
+        browseDocsOption: `📋 Escribí **"temas"** para ver todos los documentos disponibles\n📧 O contactá a soporte: `,
+        availableDocs: `📚 **Documentos disponibles:**\n\n`,
+        selectDocNumber: `\n\n👉 **Escribí el número** del documento que querés ver, o escribí **"menu"** para volver.`,
+        docContent: (title) => `📖 **${title}**\n\n`,
+        backToMenu: `\n\n---\n💡 Escribí **"menu"** para ver más documentos o hacé otra pregunta.`,
+        invalidOption: `❌ Opción no válida. Por favor escribí un número de la lista.`,
+        contactSupport: (email) => `\n\n📧 ¿Necesitás más ayuda? Contactanos: **${email}**`,
+        askAnother: `\n\n💬 ¿Tenés otra consulta? Escribila o escribí **"temas"** para explorar.`
+    },
+    en: {
+        foundTopics: (count) => `📚 I found **${count} related topic(s)**:\n`,
+        selectTopic: `\n\n👉 **Type the number** of the topic you're interested in, or rephrase your question.`,
+        topicSelected: (title) => `📖 **${title}**\n\n`,
+        notFound: (email) => `🤔 I couldn't find specific information about that.\n\n**But I can help you in other ways:**\n\n`,
+        browseDocsOption: `📋 Type **"topics"** to see all available documents\n📧 Or contact support: `,
+        availableDocs: `📚 **Available documents:**\n\n`,
+        selectDocNumber: `\n\n👉 **Type the number** of the document you want to see, or type **"menu"** to go back.`,
+        docContent: (title) => `📖 **${title}**\n\n`,
+        backToMenu: `\n\n---\n💡 Type **"menu"** to see more documents or ask another question.`,
+        invalidOption: `❌ Invalid option. Please type a number from the list.`,
+        contactSupport: (email) => `\n\n📧 Need more help? Contact us: **${email}**`,
+        askAnother: `\n\n💬 Have another question? Type it or type **"topics"** to explore.`
+    },
+    pt: {
+        foundTopics: (count) => `📚 Encontrei **${count} tema(s) relacionado(s)**:\n`,
+        selectTopic: `\n\n👉 **Digite o número** do tema que te interessa, ou faça sua pergunta de outra forma.`,
+        topicSelected: (title) => `📖 **${title}**\n\n`,
+        notFound: (email) => `🤔 Não encontrei informação específica sobre isso.\n\n**Mas posso ajudar de outras formas:**\n\n`,
+        browseDocsOption: `📋 Digite **"temas"** para ver todos os documentos disponíveis\n📧 Ou contate o suporte: `,
+        availableDocs: `📚 **Documentos disponíveis:**\n\n`,
+        selectDocNumber: `\n\n👉 **Digite o número** do documento que deseja ver, ou digite **"menu"** para voltar.`,
+        docContent: (title) => `📖 **${title}**\n\n`,
+        backToMenu: `\n\n---\n💡 Digite **"menu"** para ver mais documentos ou faça outra pergunta.`,
+        invalidOption: `❌ Opção inválida. Por favor digite um número da lista.`,
+        contactSupport: (email) => `\n\n📧 Precisa de mais ajuda? Contate-nos: **${email}**`,
+        askAnother: `\n\n💬 Tem outra dúvida? Digite-a ou digite **"temas"** para explorar.`
+    }
+};
 
 // Mensajes de bienvenida por idioma
 const welcomeMessages: Record<SupportedLanguage, (name: string | null, category: string, catName: string) => string> = {
     es: (name, category, catName) => {
         const greeting = new Date().getHours() < 12 ? '¡Buen día' :
                          new Date().getHours() < 19 ? '¡Buenas tardes' : '¡Buenas noches';
-        return `${greeting}${name ? `, ${name}` : ''}! 👋\n\nSoy el asistente de soporte de **AlasExpress**. 🚀\n\n${category !== 'main' ? `📁 Estás en la sección: **${catName}**\n` : ''}Contame tu problema o pregunta y voy a intentar ayudarte.\n\n💡 **Tip:** Mientras más detalles me des, mejor voy a poder asistirte.`;
+        return `${greeting}${name ? `, ${name}` : ''}! 👋\n\nSoy el asistente de soporte de **AlasExpress**. 🚀\n\n${category !== 'main' ? `📁 Estás en la sección: **${catName}**\n\n` : ''}¿En qué puedo ayudarte?\n\n💡 **Tips:**\n- Describí tu problema con detalles\n- Escribí **"temas"** para ver todos los documentos disponibles`;
     },
     en: (name, category, catName) => {
         const greeting = new Date().getHours() < 12 ? 'Good morning' :
                          new Date().getHours() < 19 ? 'Good afternoon' : 'Good evening';
-        return `${greeting}${name ? `, ${name}` : ''}! 👋\n\nI'm the **AlasExpress** support assistant. 🚀\n\n${category !== 'main' ? `📁 You're in: **${catName}**\n` : ''}Tell me your problem or question and I'll try to help you.\n\n💡 **Tip:** The more details you give me, the better I can assist you.`;
+        return `${greeting}${name ? `, ${name}` : ''}! 👋\n\nI'm the **AlasExpress** support assistant. 🚀\n\n${category !== 'main' ? `📁 You're in: **${catName}**\n\n` : ''}How can I help you?\n\n💡 **Tips:**\n- Describe your problem in detail\n- Type **"topics"** to see all available documents`;
     },
     pt: (name, category, catName) => {
         const greeting = new Date().getHours() < 12 ? 'Bom dia' :
                          new Date().getHours() < 19 ? 'Boa tarde' : 'Boa noite';
-        return `${greeting}${name ? `, ${name}` : ''}! 👋\n\nSou o assistente de suporte da **AlasExpress**. 🚀\n\n${category !== 'main' ? `📁 Você está em: **${catName}**\n` : ''}Me conte seu problema ou pergunta e vou tentar ajudar.\n\n💡 **Dica:** Quanto mais detalhes você me der, melhor posso ajudá-lo.`;
-    },
-    fr: (name, category, catName) => {
-        const greeting = new Date().getHours() < 12 ? 'Bonjour' :
-                         new Date().getHours() < 19 ? 'Bon après-midi' : 'Bonsoir';
-        return `${greeting}${name ? `, ${name}` : ''} ! 👋\n\nJe suis l'assistant de support d'**AlasExpress**. 🚀\n\n${category !== 'main' ? `📁 Vous êtes dans : **${catName}**\n` : ''}Dites-moi votre problème ou question et je vais essayer de vous aider.\n\n💡 **Conseil :** Plus vous me donnez de détails, mieux je peux vous aider.`;
-    },
-    de: (name, category, catName) => {
-        const greeting = new Date().getHours() < 12 ? 'Guten Morgen' :
-                         new Date().getHours() < 19 ? 'Guten Tag' : 'Guten Abend';
-        return `${greeting}${name ? `, ${name}` : ''}! 👋\n\nIch bin der Support-Assistent von **AlasExpress**. 🚀\n\n${category !== 'main' ? `📁 Sie sind in: **${catName}**\n` : ''}Erzählen Sie mir Ihr Problem oder Ihre Frage und ich werde versuchen zu helfen.\n\n💡 **Tipp:** Je mehr Details Sie mir geben, desto besser kann ich Ihnen helfen.`;
-    },
-    it: (name, category, catName) => {
-        const greeting = new Date().getHours() < 12 ? 'Buongiorno' :
-                         new Date().getHours() < 19 ? 'Buon pomeriggio' : 'Buonasera';
-        return `${greeting}${name ? `, ${name}` : ''}! 👋\n\nSono l'assistente di supporto di **AlasExpress**. 🚀\n\n${category !== 'main' ? `📁 Sei in: **${catName}**\n` : ''}Dimmi il tuo problema o domanda e cercherò di aiutarti.\n\n💡 **Suggerimento:** Più dettagli mi dai, meglio posso assisterti.`;
+        return `${greeting}${name ? `, ${name}` : ''}! 👋\n\nSou o assistente de suporte da **AlasExpress**. 🚀\n\n${category !== 'main' ? `📁 Você está em: **${catName}**\n\n` : ''}Como posso ajudar?\n\n💡 **Dicas:**\n- Descreva seu problema com detalhes\n- Digite **"temas"** para ver todos os documentos disponíveis`;
     }
-};
-
-// Mensajes de no encontrado por idioma
-const notFoundMessages: Record<SupportedLanguage, (name: string | null, email: string) => string> = {
-    es: (name, email) => `${name ? `${name}, ` : ''}no encontré una respuesta específica para tu consulta. 🤔\n\nTe sugiero:\n1. Revisar la sección de preguntas frecuentes\n2. Intentar describir tu problema de otra manera\n3. Contactar a nuestro equipo: ${email}\n\n¿Hay algo más en lo que pueda ayudarte?`,
-    en: (name, email) => `${name ? `${name}, ` : ''}I couldn't find a specific answer for your question. 🤔\n\nI suggest:\n1. Check the FAQ section\n2. Try describing your problem differently\n3. Contact our team: ${email}\n\nIs there anything else I can help you with?`,
-    pt: (name, email) => `${name ? `${name}, ` : ''}não encontrei uma resposta específica para sua consulta. 🤔\n\nSugiro:\n1. Verificar a seção de perguntas frequentes\n2. Tentar descrever seu problema de outra forma\n3. Contatar nossa equipe: ${email}\n\nPosso ajudar em mais alguma coisa?`,
-    fr: (name, email) => `${name ? `${name}, ` : ''}je n'ai pas trouvé de réponse spécifique à votre question. 🤔\n\nJe suggère:\n1. Consulter la section FAQ\n2. Essayer de décrire votre problème différemment\n3. Contacter notre équipe: ${email}\n\nY a-t-il autre chose que je puisse faire pour vous?`,
-    de: (name, email) => `${name ? `${name}, ` : ''}ich konnte keine spezifische Antwort auf Ihre Frage finden. 🤔\n\nIch schlage vor:\n1. Den FAQ-Bereich zu überprüfen\n2. Ihr Problem anders zu beschreiben\n3. Unser Team zu kontaktieren: ${email}\n\nKann ich Ihnen noch bei etwas anderem helfen?`,
-    it: (name, email) => `${name ? `${name}, ` : ''}non ho trovato una risposta specifica per la tua domanda. 🤔\n\nSuggerisco:\n1. Controllare la sezione FAQ\n2. Provare a descrivere il problema in modo diverso\n3. Contattare il nostro team: ${email}\n\nC'è qualcos'altro in cui posso aiutarti?`
 };
 
 /**
  * Detecta el idioma del mensaje del usuario
- * Prioriza coincidencias exactas (saludos cortos como "oi", "hi", "hola")
  */
 function detectLanguage(text: string): SupportedLanguage {
     const normalizedText = text.trim().toLowerCase();
     let maxScore = 0;
-    let detectedLang: SupportedLanguage = 'es'; // Default español
+    let detectedLang: SupportedLanguage = 'es';
 
     for (const { lang, patterns } of languagePatterns) {
         let score = 0;
         for (const pattern of patterns) {
-            // Si es un patrón de coincidencia exacta (^...$), darle más peso
             const isExactMatch = pattern.source.startsWith('^') && pattern.source.endsWith('$');
-
             if (pattern.test(normalizedText)) {
-                score += isExactMatch ? 10 : 1; // Coincidencia exacta vale 10 puntos
+                score += isExactMatch ? 10 : 1;
             }
-
-            // También contar matches normales
             const matches = text.match(pattern);
             if (matches && !isExactMatch) {
                 score += matches.length;
             }
         }
-
         if (score > maxScore) {
             maxScore = score;
             detectedLang = lang;
         }
     }
 
-    console.log(`🌍 Texto: "${normalizedText}" -> Idioma: ${detectedLang} (score: ${maxScore})`);
     return detectedLang;
 }
 
@@ -170,9 +176,10 @@ interface HelpDocument {
     keywords: string[];
     category: string;
     filename: string;
+    sections: { heading: string; content: string }[];
 }
 
-// Cache de documentos de ayuda organizados por categoría
+// Cache de documentos de ayuda
 let helpDocuments: Map<string, HelpDocument> = new Map();
 let categories: Map<string, { name: string; description: string; docCount: number }> = new Map();
 
@@ -183,16 +190,38 @@ export function initializeAI(): void {
         groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
         console.log(`✅ IA inicializada (${MODEL_NAME})`);
     }
-
-    // Cargar documentos de ayuda
     loadHelpDocuments();
 }
 
 /**
+ * Extrae secciones de un documento markdown
+ */
+function extractSections(content: string): { heading: string; content: string }[] {
+    const sections: { heading: string; content: string }[] = [];
+    const lines = content.split('\n');
+    let currentHeading = '';
+    let currentContent: string[] = [];
+
+    for (const line of lines) {
+        const headingMatch = line.match(/^#{1,3}\s+(.+)$/);
+        if (headingMatch) {
+            if (currentHeading) {
+                sections.push({ heading: currentHeading, content: currentContent.join('\n').trim() });
+            }
+            currentHeading = headingMatch[1];
+            currentContent = [];
+        } else {
+            currentContent.push(line);
+        }
+    }
+    if (currentHeading) {
+        sections.push({ heading: currentHeading, content: currentContent.join('\n').trim() });
+    }
+    return sections;
+}
+
+/**
  * Carga los documentos de ayuda desde la estructura de carpetas
- * docs/main/    - Web principal
- * docs/apps/    - Apps
- * docs/         - General (retrocompatibilidad)
  */
 function loadHelpDocuments(): void {
     const docsPath = path.join(__dirname, '..', '..', 'docs');
@@ -201,15 +230,13 @@ function loadHelpDocuments(): void {
         console.log('📁 Creando estructura de carpetas docs/...');
         fs.mkdirSync(path.join(docsPath, 'main'), { recursive: true });
         fs.mkdirSync(path.join(docsPath, 'apps'), { recursive: true });
-        createDefaultDocs(docsPath);
         return;
     }
 
     helpDocuments.clear();
     categories.clear();
 
-    // Definir categorías predefinidas
-    const categoryDefs: { folder: string; name: string; description: string }[] = [
+    const categoryDefs = [
         { folder: 'main', name: 'Página Web', description: 'Ayuda sobre la página web principal' },
         { folder: 'apps', name: 'Apps', description: 'Ayuda sobre nuestras aplicaciones móviles' },
         { folder: 'servicios', name: 'Servicios', description: 'Información sobre servicios' },
@@ -240,12 +267,11 @@ function loadHelpDocuments(): void {
             const filePath = path.join(catPath, file);
             const content = fs.readFileSync(filePath, 'utf-8');
 
-            // Extraer título (primera línea con #)
             const titleMatch = content.match(/^#\s+(.+)$/m);
             const title = titleMatch ? titleMatch[1] : file.replace('.md', '');
 
-            // Extraer palabras clave del contenido
             const keywords = extractKeywords(content.toLowerCase());
+            const sections = extractSections(content);
 
             const docKey = `${catDef.folder === '.' ? 'general' : catDef.folder}/${file}`;
             helpDocuments.set(docKey, {
@@ -253,7 +279,8 @@ function loadHelpDocuments(): void {
                 content,
                 keywords,
                 category: catDef.folder === '.' ? 'general' : catDef.folder,
-                filename: file
+                filename: file,
+                sections
             });
         }
     }
@@ -265,59 +292,7 @@ function loadHelpDocuments(): void {
 }
 
 /**
- * Crea documentos de ejemplo si no existen
- */
-function createDefaultDocs(docsPath: string): void {
-    // Documento de ejemplo para main
-    const mainDoc = `# Bienvenido a AlasExpress
-
-## ¿Qué es AlasExpress?
-AlasExpress es una plataforma de servicios que te permite...
-
-## Preguntas Frecuentes
-
-### ¿Cómo me registro?
-Para registrarte, hacé clic en el botón "Registrarse" y completá tus datos.
-
-### ¿Cómo contacto a soporte?
-Podés escribirnos por este chat o enviar un email a soporte@alasexpress.com
-`;
-
-    // Documento de ejemplo para apps
-    const appsDoc = `# Apps de AlasExpress
-
-## Service Pro
-Service Pro es nuestra app para gestionar negocios de servicios.
-
-### Características principales:
-- Gestión de turnos
-- Control de clientes
-- Reportes y estadísticas
-
-### Problemas comunes
-
-#### La app no carga
-1. Verificá tu conexión a internet
-2. Cerrá y volvé a abrir la app
-3. Si el problema persiste, reinstalá la app
-
-#### No puedo iniciar sesión
-1. Verificá que tu email sea correcto
-2. Usá la opción "Olvidé mi contraseña"
-3. Contactá a soporte si el problema continúa
-`;
-
-    fs.mkdirSync(path.join(docsPath, 'main'), { recursive: true });
-    fs.mkdirSync(path.join(docsPath, 'apps'), { recursive: true });
-    fs.writeFileSync(path.join(docsPath, 'main', 'bienvenida.md'), mainDoc);
-    fs.writeFileSync(path.join(docsPath, 'apps', 'service-pro.md'), appsDoc);
-
-    console.log('📝 Documentos de ejemplo creados');
-    loadHelpDocuments();
-}
-
-/**
- * Extrae palabras clave de un texto
+ * Extrae palabras clave de un texto - MEJORADO
  */
 function extractKeywords(text: string): string[] {
     const stopWords = new Set([
@@ -325,14 +300,13 @@ function extractKeywords(text: string): string[] {
         'que', 'es', 'se', 'no', 'si', 'su', 'al', 'lo', 'como', 'más', 'pero', 'sus',
         'le', 'ya', 'o', 'este', 'ha', 'me', 'sin', 'sobre', 'ser', 'tiene', 'también',
         'the', 'a', 'an', 'is', 'are', 'was', 'were', 'be', 'been', 'being', 'have',
-        'has', 'had', 'do', 'does', 'did', 'will', 'would', 'could', 'should', 'may',
-        'might', 'must', 'shall', 'can', 'need', 'to', 'of', 'in', 'for', 'on', 'with'
+        'has', 'had', 'do', 'does', 'did', 'will', 'would', 'could', 'should', 'may'
     ]);
 
     const words = text
         .replace(/[^\w\sáéíóúñ]/g, ' ')
         .split(/\s+/)
-        .filter(word => word.length > 3 && !stopWords.has(word));
+        .filter(word => word.length > 2 && !stopWords.has(word));
 
     return [...new Set(words)];
 }
@@ -348,53 +322,100 @@ export function getAvailableCategories(): { id: string; name: string; descriptio
 }
 
 /**
- * Busca en los documentos de ayuda por coincidencia de palabras clave
- * Filtra por categoría si se especifica
+ * NUEVA: Busca múltiples documentos relacionados
  */
-function searchInDocuments(query: string, category?: string): { document: HelpDocument; score: number } | null {
+function searchMultipleDocuments(query: string, category?: string, limit: number = 5): { document: HelpDocument; score: number }[] {
     const queryKeywords = extractKeywords(query.toLowerCase());
+    const results: { document: HelpDocument; score: number }[] = [];
 
-    let bestMatch: { document: HelpDocument; score: number } | null = null;
-    let bestScore = 0;
+    // Palabras clave importantes para Service Pro / Bot de agenda / Bot soporte
+    const importantKeywords = [
+        // ServicePro
+        'servicepro', 'service', 'pro', 'app', 'aplicación', 'aplicacion',
+        // Bot de agenda/turnos
+        'bot', 'agenda', 'turno', 'turnos', 'reserva', 'reservar', 'cita', 'citas', 'agendar',
+        'cancelar', 'cancelación', 'cancelacion', 'modificar', 'cambiar',
+        // Configuración
+        'firebase', 'configurar', 'configuración', 'configuracion', 'instalar', 'instalación',
+        // Pagos
+        'suscripción', 'suscripcion', 'pago', 'pagar', 'precio', 'plan', 'planes',
+        // Notificaciones
+        'notificaciones', 'notificación', 'notificacion', 'push', 'recordatorio', 'recordatorios',
+        // Horarios
+        'horario', 'horarios', 'hora', 'horas', 'disponibilidad',
+        // Clientes/Profesionales
+        'cliente', 'clientes', 'profesional', 'profesionales',
+        // Soporte
+        'soporte', 'ayuda', 'problema', 'error', 'falla', 'no funciona'
+    ];
 
     for (const [key, doc] of helpDocuments) {
-        // Filtrar por categoría si se especifica
-        if (category && category !== 'all' && doc.category !== category) {
+        if (category && category !== 'all' && category !== 'main' && doc.category !== category) {
             continue;
         }
 
         let score = 0;
 
-        // Contar coincidencias de palabras clave
+        // Buscar en keywords
         for (const keyword of queryKeywords) {
             if (doc.keywords.includes(keyword)) {
-                score += 2;
+                score += 3;
             }
-            // Búsqueda parcial
             if (doc.keywords.some(k => k.includes(keyword) || keyword.includes(k))) {
                 score += 1;
+            }
+            // Bonus extra para palabras importantes
+            if (importantKeywords.includes(keyword)) {
+                if (doc.title.toLowerCase().includes(keyword) || doc.content.toLowerCase().includes(keyword)) {
+                    score += 5;
+                }
             }
         }
 
         // Bonus si el título contiene alguna palabra clave
         for (const keyword of queryKeywords) {
             if (doc.title.toLowerCase().includes(keyword)) {
-                score += 3;
+                score += 5;
             }
         }
 
-        if (score > bestScore && score >= 3) {
-            bestScore = score;
-            bestMatch = { document: doc, score };
+        // Buscar en secciones
+        for (const section of doc.sections) {
+            for (const keyword of queryKeywords) {
+                if (section.heading.toLowerCase().includes(keyword)) {
+                    score += 4;
+                }
+            }
+        }
+
+        if (score > 0) {
+            results.push({ document: doc, score });
         }
     }
 
-    return bestMatch;
+    // Ordenar por score y limitar
+    return results.sort((a, b) => b.score - a.score).slice(0, limit);
 }
 
 /**
- * Genera una respuesta humanizada basada en el documento encontrado
- * NUEVO: Responde en el idioma detectado del usuario
+ * NUEVA: Obtiene lista de todos los documentos disponibles
+ */
+function getAllDocumentsList(): { title: string; filename: string; category: string }[] {
+    const docs: { title: string; filename: string; category: string }[] = [];
+
+    for (const [key, doc] of helpDocuments) {
+        docs.push({
+            title: doc.title,
+            filename: key,
+            category: doc.category
+        });
+    }
+
+    return docs;
+}
+
+/**
+ * Genera respuesta con IA basándose en el documento
  */
 async function generateResponse(
     userMessage: string,
@@ -403,16 +424,15 @@ async function generateResponse(
     language: SupportedLanguage
 ): Promise<string> {
     if (!groq) {
-        return documentContent;
+        // Sin IA, devolver un resumen del contenido
+        const lines = documentContent.split('\n').filter(l => l.trim());
+        return lines.slice(0, 20).join('\n');
     }
 
-    const languageInstructions: Record<SupportedLanguage, string> = {
-        es: 'Respondé en español de forma amigable usando "vos" en lugar de "tú". Sé breve (máximo 3-4 oraciones).',
-        en: 'Respond in English in a friendly manner. Be brief (maximum 3-4 sentences).',
-        pt: 'Responda em português de forma amigável usando "você". Seja breve (máximo 3-4 frases).',
-        fr: 'Répondez en français de manière amicale en utilisant "vous". Soyez bref (maximum 3-4 phrases).',
-        de: 'Antworten Sie auf Deutsch freundlich mit "Sie". Seien Sie kurz (maximal 3-4 Sätze).',
-        it: 'Rispondi in italiano in modo amichevole usando "tu". Sii breve (massimo 3-4 frasi).'
+    const langInstructions: Record<SupportedLanguage, string> = {
+        es: 'Respondé en español de Argentina usando "vos". Sé conciso y claro.',
+        en: 'Respond in English. Be concise and clear.',
+        pt: 'Responda em português. Seja conciso e claro.'
     };
 
     try {
@@ -420,28 +440,31 @@ async function generateResponse(
             messages: [
                 {
                     role: 'system',
-                    content: `Sos un asistente de soporte amigable.
-${languageInstructions[language]}
+                    content: `Sos un asistente de soporte técnico amigable para AlasExpress.
+${langInstructions[language]}
 Usuario: ${userName || 'Cliente'}
-Usá la información del documento para responder.
-Si la solución tiene pasos, listalos de forma clara.
-No inventes información que no esté en el documento.
-IMPORTANTE: Aunque el documento esté en español, tu respuesta DEBE ser en ${language === 'es' ? 'español' : language === 'en' ? 'inglés' : language === 'pt' ? 'portugués' : language === 'fr' ? 'francés' : language === 'de' ? 'alemán' : 'italiano'}.`
+
+REGLAS:
+1. Usá SOLO la información del documento proporcionado
+2. Si el documento tiene pasos, listalos claramente
+3. NO inventes información que no esté en el documento
+4. Si la información no está completa, decilo honestamente
+5. Sé breve (máximo 5-6 oraciones o los pasos necesarios)`
                 },
                 {
                     role: 'user',
-                    content: `Problema: "${userMessage}"\n\nDocumento:\n${documentContent.substring(0, 1500)}`
+                    content: `Pregunta: "${userMessage}"\n\nDocumento de referencia:\n${documentContent.substring(0, 2000)}`
                 }
             ],
             model: MODEL_NAME,
-            temperature: 0.5,
-            max_tokens: 300
+            temperature: 0.3,
+            max_tokens: 500
         });
 
-        return completion.choices[0].message.content || documentContent;
+        return completion.choices[0].message.content || documentContent.substring(0, 500);
     } catch (error) {
         console.error('Error generando respuesta:', error);
-        return documentContent;
+        return documentContent.substring(0, 500);
     }
 }
 
@@ -453,92 +476,216 @@ export interface SupportResponse {
 }
 
 /**
- * Procesa un mensaje de soporte y devuelve la respuesta
- * NUEVO: Usa el idioma de la sesión si se proporciona, sino detecta automáticamente
+ * PRINCIPAL: Procesa un mensaje de soporte con sistema de menú interactivo
  */
 export async function handleSupportMessage(
     userMessage: string,
     userName: string | null,
     category: string,
     supportEmail: string,
-    sessionLanguage?: string // Idioma de la sesión (opcional)
+    sessionLanguage?: string,
+    sessionId?: string
 ): Promise<SupportResponse> {
-    // Usar idioma de la sesión si está definido, sino detectar del mensaje
-    const language = (sessionLanguage && ['es', 'en', 'pt', 'fr', 'de', 'it'].includes(sessionLanguage))
+    const language = (sessionLanguage && ['es', 'en', 'pt'].includes(sessionLanguage))
         ? sessionLanguage as SupportedLanguage
         : detectLanguage(userMessage);
-    console.log(`🌍 Idioma: ${language} (sesión: ${sessionLanguage || 'no definido'})`);
 
-    // Paso 1: Buscar en documentos (GRATIS - sin IA)
-    const docMatch = searchInDocuments(userMessage, category === 'main' ? category : undefined);
+    const txt = menuTexts[language];
+    const msg = userMessage.trim().toLowerCase();
 
-    if (docMatch && docMatch.score >= 5) {
-        console.log(`📄 Documento encontrado: ${docMatch.document.filename} (score: ${docMatch.score})`);
+    // Obtener o crear estado de conversación
+    const stateKey = sessionId || 'default';
+    let state = conversationStates.get(stateKey) || { mode: 'normal', language };
+    state.language = language;
 
-        // Generar respuesta humanizada en el idioma del usuario
-        const response = await generateResponse(userMessage, docMatch.document.content, userName, language);
+    console.log(`🌍 Idioma: ${language}, Modo: ${state.mode}, Mensaje: "${msg}"`);
+
+    // ===== COMANDOS ESPECIALES =====
+
+    // Comando "temas" / "topics" / "menu" - listar todos los documentos
+    if (msg === 'temas' || msg === 'topics' || msg === 'menu' || msg === 'documentos' || msg === 'docs') {
+        const allDocs = getAllDocumentsList();
+        let response = txt.availableDocs;
+
+        allDocs.forEach((doc, index) => {
+            const catEmoji = doc.category === 'apps' ? '📱' : doc.category === 'main' ? '🌐' : '📄';
+            response += `${index + 1}️⃣ ${catEmoji} **${doc.title}**\n`;
+        });
+
+        response += txt.selectDocNumber;
+
+        state.mode = 'browsing_docs';
+        state.foundTopics = allDocs.map((d, i) => ({
+            title: d.title,
+            filename: d.filename,
+            category: d.category,
+            score: 0
+        }));
+        conversationStates.set(stateKey, state);
 
         return {
             found: true,
             message: response,
             needsHumanSupport: false,
-            category: docMatch.document.category
+            category: 'menu'
         };
     }
 
-    // Paso 2: Si hay coincidencia parcial, usarla
-    if (docMatch) {
-        const response = await generateResponse(userMessage, docMatch.document.content, userName, language);
+    // ===== MODOS DE NAVEGACIÓN =====
 
-        // Mensaje de seguimiento en el idioma detectado
-        const followUp: Record<SupportedLanguage, string> = {
-            es: `\n\n¿Esto resolvió tu problema? Si no, podés escribir a: ${supportEmail}`,
-            en: `\n\nDid this solve your problem? If not, you can write to: ${supportEmail}`,
-            pt: `\n\nIsso resolveu seu problema? Se não, você pode escrever para: ${supportEmail}`,
-            fr: `\n\nCela a-t-il résolu votre problème ? Si non, vous pouvez écrire à: ${supportEmail}`,
-            de: `\n\nHat das Ihr Problem gelöst? Wenn nicht, können Sie schreiben an: ${supportEmail}`,
-            it: `\n\nQuesto ha risolto il tuo problema? Se no, puoi scrivere a: ${supportEmail}`
+    // Si está navegando documentos y envía un número
+    if ((state.mode === 'browsing_docs' || state.mode === 'selecting_topic') && /^\d+$/.test(msg)) {
+        const num = parseInt(msg);
+        const topics = state.foundTopics || [];
+
+        if (num >= 1 && num <= topics.length) {
+            const selected = topics[num - 1];
+            const docKey = selected.filename.includes('/') ? selected.filename : `${selected.category}/${selected.filename}`;
+            const doc = helpDocuments.get(docKey);
+
+            if (doc) {
+                state.mode = 'viewing_doc';
+                state.currentDoc = docKey;
+                conversationStates.set(stateKey, state);
+
+                // Generar respuesta usando IA si está disponible
+                let response = txt.topicSelected(doc.title);
+
+                if (groq) {
+                    const aiResponse = await generateResponse(
+                        `Dame un resumen de este documento`,
+                        doc.content,
+                        userName,
+                        language
+                    );
+                    response += aiResponse;
+                } else {
+                    // Sin IA, mostrar primeras líneas
+                    const preview = doc.content.split('\n').slice(0, 15).join('\n');
+                    response += preview;
+                }
+
+                response += txt.backToMenu;
+                response += txt.contactSupport(supportEmail);
+
+                return {
+                    found: true,
+                    message: response,
+                    needsHumanSupport: false,
+                    category: doc.category
+                };
+            }
+        }
+
+        return {
+            found: false,
+            message: txt.invalidOption,
+            needsHumanSupport: false
         };
+    }
+
+    // ===== BÚSQUEDA NORMAL =====
+
+    // Resetear modo a normal
+    state.mode = 'normal';
+
+    // Buscar documentos relacionados
+    const matches = searchMultipleDocuments(msg, category);
+
+    if (matches.length === 0) {
+        // NO encontró nada - ofrecer explorar documentos
+        const allDocs = getAllDocumentsList();
+
+        let response = txt.notFound(supportEmail);
+        response += txt.browseDocsOption + `**${supportEmail}**\n\n`;
+        response += `📚 **Documentos que tengo:**\n`;
+
+        allDocs.slice(0, 5).forEach((doc, index) => {
+            const catEmoji = doc.category === 'apps' ? '📱' : doc.category === 'main' ? '🌐' : '📄';
+            response += `${index + 1}️⃣ ${catEmoji} ${doc.title}\n`;
+        });
+
+        if (allDocs.length > 5) {
+            response += `\n...y ${allDocs.length - 5} más. Escribí **"temas"** para ver todos.`;
+        }
+
+        response += txt.selectDocNumber;
+
+        state.mode = 'browsing_docs';
+        state.foundTopics = allDocs.map(d => ({
+            title: d.title,
+            filename: d.filename,
+            category: d.category,
+            score: 0
+        }));
+        conversationStates.set(stateKey, state);
+
+        return {
+            found: false,
+            message: response,
+            needsHumanSupport: true,
+            category: 'general'
+        };
+    }
+
+    if (matches.length === 1 && matches[0].score >= 8) {
+        // UN solo documento con alta confianza - responder directo
+        const doc = matches[0].document;
+
+        const response = await generateResponse(msg, doc.content, userName, language);
 
         return {
             found: true,
-            message: response + followUp[language],
+            message: response + txt.askAnother + txt.contactSupport(supportEmail),
             needsHumanSupport: false,
-            category: docMatch.document.category
+            category: doc.category
         };
     }
 
-    // Paso 3: No encontramos solución - ofrecer ayuda general en el idioma del usuario
+    // MÚLTIPLES documentos encontrados - mostrar opciones
+    let response = txt.foundTopics(matches.length);
+
+    matches.forEach((match, index) => {
+        const catEmoji = match.document.category === 'apps' ? '📱' : match.document.category === 'main' ? '🌐' : '📄';
+        response += `${index + 1}️⃣ ${catEmoji} **${match.document.title}**\n`;
+    });
+
+    response += txt.selectTopic;
+
+    state.mode = 'selecting_topic';
+    state.foundTopics = matches.map(m => ({
+        title: m.document.title,
+        filename: m.document.filename,
+        category: m.document.category,
+        score: m.score
+    }));
+    conversationStates.set(stateKey, state);
+
     return {
-        found: false,
-        message: notFoundMessages[language](userName, supportEmail),
-        needsHumanSupport: true,
-        category: 'general'
+        found: true,
+        message: response,
+        needsHumanSupport: false,
+        category: 'multiple'
     };
 }
 
 /**
  * Respuesta de bienvenida según categoría e idioma
- * Detecta el idioma del nombre o usa español por defecto
  */
 export function getWelcomeMessage(userName: string | null, category: string, userLanguage?: string): string {
     const catInfo = categories.get(category);
     const catName = catInfo?.name || 'General';
 
-    // Detectar idioma del usuario (del nombre o parámetro)
     let language: SupportedLanguage = 'es';
-    if (userLanguage) {
-        const validLangs: SupportedLanguage[] = ['es', 'en', 'pt', 'fr', 'de', 'it'];
-        if (validLangs.includes(userLanguage as SupportedLanguage)) {
-            language = userLanguage as SupportedLanguage;
-        }
+    if (userLanguage && ['es', 'en', 'pt'].includes(userLanguage)) {
+        language = userLanguage as SupportedLanguage;
     }
 
     return welcomeMessages[language](userName, category, catName);
 }
 
 /**
- * Obtener el idioma detectado de un mensaje (exportado para uso externo)
+ * Obtener el idioma detectado de un mensaje
  */
 export function getDetectedLanguage(text: string): string {
     return detectLanguage(text);
@@ -550,5 +697,6 @@ export function getDetectedLanguage(text: string): string {
 export function reloadDocuments(): void {
     helpDocuments.clear();
     categories.clear();
+    conversationStates.clear();
     loadHelpDocuments();
 }
