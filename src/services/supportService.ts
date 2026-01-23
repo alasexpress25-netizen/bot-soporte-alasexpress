@@ -454,17 +454,20 @@ export interface SupportResponse {
 
 /**
  * Procesa un mensaje de soporte y devuelve la respuesta
- * NUEVO: Detecta el idioma y responde en el mismo idioma
+ * NUEVO: Usa el idioma de la sesión si se proporciona, sino detecta automáticamente
  */
 export async function handleSupportMessage(
     userMessage: string,
     userName: string | null,
     category: string,
-    supportEmail: string
+    supportEmail: string,
+    sessionLanguage?: string // Idioma de la sesión (opcional)
 ): Promise<SupportResponse> {
-    // Detectar idioma del mensaje
-    const language = detectLanguage(userMessage);
-    console.log(`🌍 Idioma detectado: ${language}`);
+    // Usar idioma de la sesión si está definido, sino detectar del mensaje
+    const language = (sessionLanguage && ['es', 'en', 'pt', 'fr', 'de', 'it'].includes(sessionLanguage))
+        ? sessionLanguage as SupportedLanguage
+        : detectLanguage(userMessage);
+    console.log(`🌍 Idioma: ${language} (sesión: ${sessionLanguage || 'no definido'})`);
 
     // Paso 1: Buscar en documentos (GRATIS - sin IA)
     const docMatch = searchInDocuments(userMessage, category === 'main' ? category : undefined);

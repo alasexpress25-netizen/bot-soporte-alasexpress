@@ -192,12 +192,13 @@ io.on('connection', (socket) => {
         socket.emit('bot_typing', { typing: true });
 
         try {
-            // Procesar mensaje
+            // Procesar mensaje - usar idioma de la sesión
             const response = await handleSupportMessage(
                 userMessage,
                 session.userName,
                 session.category || 'main',
-                SUPPORT_EMAIL
+                SUPPORT_EMAIL,
+                session.language // Pasar idioma de la sesión
             );
 
             session.messages.push({ role: 'bot', content: response.message, timestamp: new Date() });
