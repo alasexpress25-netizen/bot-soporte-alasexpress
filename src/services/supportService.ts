@@ -1,10 +1,5 @@
 /**
- * Servicio de IA para Soporte Web - Versión 5.0 "CONVERSACIONAL"
- *
- * Cambios clave:
- * - Ya no muestra menús de números por defecto (esto lo hacía sentir como un contestador).
- * - Realiza RAG (Retrieval Augmented Generation): Lee múltiples docs y responde directamente.
- * - Solo muestra la lista de temas si el usuario lo pide explícitamente.
+ * Servicio de IA para Soporte y VENTAS - Versión 5.3 "FIXED"
  */
 
 import Groq from 'groq-sdk';
@@ -22,12 +17,6 @@ interface ConversationState {
 }
 
 const conversationStates = new Map<string, ConversationState>();
-
-const welcomeMessages: Record<SupportedLanguage, (name: string | null) => string> = {
-    es: (name) => `¡Hola${name ? `, ${name}` : ''}! 👋 Soy el asistente experto de **AlasExpress**. Contame, ¿en qué puedo ayudarte hoy?`,
-    en: (name) => `Hello${name ? `, ${name}` : ''}! 👋 I'm the **AlasExpress** expert assistant. How can I help you today?`,
-    pt: (name) => `Olá${name ? `, ${name}` : ''}! 👋 Sou o assistente especialista da **AlasExpress**. Como posso ajudar hoje?`
-};
 
 interface HelpDocument {
     title: string;
@@ -69,7 +58,6 @@ function loadHelpDocuments(): void {
 function searchRelevantContext(query: string): string {
     const words = query.toLowerCase().split(/\s+/).filter(w => w.length > 3);
     const matches: { doc: HelpDocument; score: number }[] = [];
-
     for (const [key, doc] of helpDocuments) {
         let score = 0;
         words.forEach(w => {
@@ -78,97 +66,61 @@ function searchRelevantContext(query: string): string {
         });
         if (score > 0) matches.push({ doc, score });
     }
-
-    // Tomar los 3 documentos más relevantes y combinarlos
-    return matches
-        .sort((a, b) => b.score - a.score)
-        .slice(0, 3)
-        .map(m => `DOC: ${m.doc.title}\nCONTENIDO: ${m.doc.content}`)
-        .join('\n\n---\n\n');
+    return matches.sort((a, b) => b.score - a.score).slice(0, 3).map(m => `DOC: ${m.doc.title}\nCONTENIDO: ${m.doc.content}`).join('\n\n---\n\n');
 }
 
-async function generateHumanResponse(
-    userMessage: string,
-    context: string,
-    userName: string | null,
-    history: { role: 'user' | 'assistant'; content: string }[]
-): Promise<string> {
-    if (!groq) return "Lo siento, la IA no está configurada.";
-
-    const systemPrompt = `Eres el asistente de soporte experto de AlasExpress.
-Tu personalidad es idéntica a la de un asistente de IA avanzado: inteligente, resolutivo, amable y muy humano.
-Usa el español de Argentina (habla de "vos"), sé directo y evita parecer un robot con opciones numeradas.
-
-INSTRUCCIONES:
-1. Si el "CONTEXTO DE DOCUMENTOS" tiene la respuesta, úsala para responder de forma natural.
-2. Si la pregunta es general, responde con tu conocimiento experto sobre gestión de peluquerías y tecnología.
-3. No digas "según el documento", simplemente da la información como si fuera tu propio conocimiento.
-4. Si el usuario te saluda, salúdalo con calidez.
-5. Al final de una explicación técnica, ofrece ayuda adicional de forma sutil.
-
-CONTEXTO DE DOCUMENTOS DE ALASEXPRESS:
-${context || 'No hay documentos específicos, usa tu conocimiento general del sistema.'}
-
-Usuario actual: ${userName || 'Cliente'}`;
-
+async function generateHumanResponse(userMessage: string, context: string, userName: string | null, history: { role: 'user' | 'assistant'; content: string }[]): Promise<string> {
+    if (!groq) return "IA no configurada.";
+    const systemPrompt = `Eres el Asistente Experto y Vendedor de AlasExpress. Habla de "vos" (argentino).
+    Si preguntan por el bot de turnos, ServicePro o precios, sé entusiasta y vende los beneficios de automatizar el negocio.
+    \n\nCONTEXTO:\n${context || 'AlasExpress ofrece Apps de gestión y bots de WhatsApp.'}`;
     try {
         const completion = await groq.chat.completions.create({
-            messages: [
-                { role: 'system', content: systemPrompt },
-                ...history.slice(-6),
-                { role: 'user', content: userMessage }
-            ],
+            messages: [{ role: 'system', content: systemPrompt }, ...history.slice(-6), { role: 'user', content: userMessage }],
             model: MODEL_SMART,
             temperature: 0.7,
         });
-        return completion.choices[0].message.content || "No pude generar una respuesta.";
-    } catch (error) {
-        console.error("Error Groq:", error);
-        return "Perdón, tuve un problema técnico. ¿Podés repetirme la pregunta?";
-    }
+        return completion.choices[0].message.content || "Error de respuesta.";
+    } catch (error) { return "Error técnico de IA."; }
 }
 
-export async function handleSupportMessage(
-    userMessage: string,
-    userName: string | null,
-    category: string,
-    supportEmail: string,
-    sessionLanguage?: string,
-    sessionId?: string
-): Promise<{ found: boolean; message: string; needsHumanSupport: boolean }> {
+export interface SupportResponse {
+    found: boolean;
+    message: string;
+    needsHumanSupport: boolean;
+    category?: string;
+    isLead?: boolean;
+}
 
+export async function handleSupportMessage(userMessage: string, userName: string | null, category: string, supportEmail: string, sessionLanguage?: string, sessionId?: string): Promise<SupportResponse> {
     const stateKey = sessionId || 'default';
-    let state = conversationStates.get(stateKey) || { language: 'es' as SupportedLanguage, history: [] };
-
-    // Buscar contexto en los documentos
+    let state = conversationStates.get(stateKey) || { language: (sessionLanguage || 'es') as SupportedLanguage, history: [] };
     const context = searchRelevantContext(userMessage);
-
-    // Generar respuesta humana directamente
     const response = await generateHumanResponse(userMessage, context, userName, state.history);
-
-    // Guardar en historial
-    state.history.push({ role: 'user', content: userMessage });
-    state.history.push({ role: 'assistant', content: response });
-    if (state.history.length > 10) state.history.shift();
+    state.history.push({ role: 'user', content: userMessage }, { role: 'assistant', content: response });
+    if (state.history.length > 10) state.history.splice(0, 2);
     conversationStates.set(stateKey, state);
+
+    const commercialKeywords = ['precio', 'costo', 'comprar', 'contratar', 'quiero', 'info', 'vender', 'plan', 'bot', 'turnos', 'demo', 'agenda'];
+    const isLead = commercialKeywords.some(kw => userMessage.toLowerCase().includes(kw));
 
     return {
         found: context.length > 0,
         message: response,
-        needsHumanSupport: false
+        needsHumanSupport: isLead,
+        category: 'smart_sales',
+        isLead
     };
 }
 
 export function getWelcomeMessage(userName: string | null, category: string, userLanguage?: string): string {
-    const lang = (userLanguage || 'es') as SupportedLanguage;
-    return welcomeMessages[lang](userName);
+    const msgs = {
+        es: `¡Hola${userName ? `, ${userName}` : ''}! 👋 Soy el experto de **AlasExpress**. ¿Buscás automatizar tu negocio o necesitás soporte?`,
+        en: `Hello! 👋 I'm the **AlasExpress** expert. Looking to automate or need support?`,
+        pt: `Olá! 👋 Sou o especialista da **AlasExpress**. Quer automatizar seu negócio ou precisa de suporte?`
+    };
+    return msgs[(userLanguage || 'es') as SupportedLanguage];
 }
 
-export function getAvailableCategories() {
-    return [{ id: 'general', name: 'Soporte General' }];
-}
-
-export function reloadDocuments(): void {
-    loadHelpDocuments();
-    conversationStates.clear();
-}
+export function getAvailableCategories() { return [{ id: 'general', name: 'Soporte & Ventas' }]; }
+export function reloadDocuments(): void { loadHelpDocuments(); conversationStates.clear(); }
