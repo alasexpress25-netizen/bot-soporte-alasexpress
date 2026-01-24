@@ -1,5 +1,5 @@
 /**
- * Servicio de IA para Soporte y VENTAS - Versión 5.4 "DEBUG & STABLE"
+ * Servicio de IA para Soporte y VENTAS - Versión 5.5 "TOKEN SAVER & SHIELD"
  */
 
 import Groq from 'groq-sdk';
@@ -7,7 +7,6 @@ import * as fs from 'fs';
 import * as path from 'path';
 
 let groq: Groq | null = null;
-// Usamos el modelo más estable y actual de Groq
 const MODEL_SMART = 'llama-3.3-70b-versatile';
 
 type SupportedLanguage = 'es' | 'en' | 'pt';
@@ -32,9 +31,6 @@ export function initializeAI(): void {
     const apiKey = process.env.GROQ_API_KEY;
     if (apiKey) {
         groq = new Groq({ apiKey: apiKey.trim() });
-        console.log(`✅ IA Inicializada correctamente con modelo: ${MODEL_SMART}`);
-    } else {
-        console.error("❌ ERROR: GROQ_API_KEY no encontrada en las variables de entorno.");
     }
     loadHelpDocuments();
 }
@@ -75,27 +71,32 @@ function searchRelevantContext(query: string): string {
 }
 
 async function generateHumanResponse(userMessage: string, context: string, userName: string | null, history: { role: 'user' | 'assistant'; content: string }[]): Promise<string> {
-    if (!groq) return "IA no configurada en el servidor. Por favor verifica la API KEY.";
+    if (!groq) return "IA no configurada.";
 
-    const systemPrompt = `Eres el experto vendedor de AlasExpress. Habla de "vos". Si preguntan por bots o precios, vende ServicePro. Contexto: ${context || 'Apps de gestión.'}`;
+    // REGLAS ESTRICTAS PARA AHORRAR TOKENS Y MANTENER EL FOCO
+    const systemPrompt = `Eres el Asistente Experto de AlasExpress. Habla de "vos" (Argentina).
+
+    REGLA DE ORO: Solo puedes hablar sobre AlasExpress, ServicePro, Lav Pro, Resto Go y gestión de negocios de estética/peluquería.
+
+    SI EL USUARIO PREGUNTA ALGO AJENO (deportes, cocina, otros temas):
+    Responde respetuosamente: "Lo siento, soy un asistente especializado exclusivamente en las soluciones tecnológicas de AlasExpress. No puedo ayudarte con otros temas, pero si tenés dudas sobre nuestras Apps o el Bot de Turnos, estoy a tu disposición."
+
+    CONTEXTO DE VENTA: ${context || 'Apps de gestión para negocios.'}`;
 
     try {
         const messages: any[] = [{ role: 'system', content: systemPrompt }];
-        // Agregar historial
-        history.slice(-6).forEach(h => messages.push({ role: h.role, content: h.content }));
-        // Mensaje actual
+        history.slice(-4).forEach(h => messages.push({ role: h.role, content: h.content }));
         messages.push({ role: 'user', content: userMessage });
 
         const completion = await groq.chat.completions.create({
             messages,
             model: MODEL_SMART,
-            temperature: 0.7,
-            max_tokens: 1024
+            temperature: 0.5, // Menos temperatura = respuestas más directas y menos tokens desperdiciados
+            max_tokens: 400   // Límite para ahorrar tokens
         });
         return completion.choices[0].message.content || "Sin respuesta.";
     } catch (error: any) {
-        console.error("❌ Error en Groq API:", error.message || error);
-        return `Ups, tuve un problema al procesar tu mensaje (Error: ${error.message?.substring(0, 50) || 'API error'}). ¿Podés intentar de nuevo?`;
+        return `Ups, tuve un problema técnico. ¿Podés intentar de nuevo?`;
     }
 }
 
@@ -115,7 +116,7 @@ export async function handleSupportMessage(userMessage: string, userName: string
     const response = await generateHumanResponse(userMessage, context, userName, state.history);
 
     state.history.push({ role: 'user', content: userMessage }, { role: 'assistant', content: response });
-    if (state.history.length > 10) state.history.splice(0, 2);
+    if (state.history.length > 8) state.history.splice(0, 2); // Historial más corto para ahorrar tokens
     conversationStates.set(stateKey, state);
 
     const commercialKeywords = ['precio', 'costo', 'comprar', 'contratar', 'quiero', 'info', 'vender', 'plan', 'bot', 'turnos', 'demo', 'agenda'];
