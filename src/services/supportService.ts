@@ -1,5 +1,5 @@
 /**
- * Servicio de IA para Soporte y VENTAS - Versión 5.3 "FIXED"
+ * Servicio de IA para Soporte y VENTAS - Versión 5.4 "DEBUG & STABLE"
  */
 
 import Groq from 'groq-sdk';
@@ -7,7 +7,8 @@ import * as fs from 'fs';
 import * as path from 'path';
 
 let groq: Groq | null = null;
-const MODEL_SMART = 'llama-3.1-70b-versatile';
+// Usamos el modelo más estable y actual de Groq
+const MODEL_SMART = 'llama-3.3-70b-versatile';
 
 type SupportedLanguage = 'es' | 'en' | 'pt';
 
@@ -28,8 +29,12 @@ interface HelpDocument {
 let helpDocuments: Map<string, HelpDocument> = new Map();
 
 export function initializeAI(): void {
-    if (process.env.GROQ_API_KEY) {
-        groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
+    const apiKey = process.env.GROQ_API_KEY;
+    if (apiKey) {
+        groq = new Groq({ apiKey: apiKey.trim() });
+        console.log(`✅ IA Inicializada correctamente con modelo: ${MODEL_SMART}`);
+    } else {
+        console.error("❌ ERROR: GROQ_API_KEY no encontrada en las variables de entorno.");
     }
     loadHelpDocuments();
 }
@@ -70,18 +75,28 @@ function searchRelevantContext(query: string): string {
 }
 
 async function generateHumanResponse(userMessage: string, context: string, userName: string | null, history: { role: 'user' | 'assistant'; content: string }[]): Promise<string> {
-    if (!groq) return "IA no configurada.";
-    const systemPrompt = `Eres el Asistente Experto y Vendedor de AlasExpress. Habla de "vos" (argentino).
-    Si preguntan por el bot de turnos, ServicePro o precios, sé entusiasta y vende los beneficios de automatizar el negocio.
-    \n\nCONTEXTO:\n${context || 'AlasExpress ofrece Apps de gestión y bots de WhatsApp.'}`;
+    if (!groq) return "IA no configurada en el servidor. Por favor verifica la API KEY.";
+
+    const systemPrompt = `Eres el experto vendedor de AlasExpress. Habla de "vos". Si preguntan por bots o precios, vende ServicePro. Contexto: ${context || 'Apps de gestión.'}`;
+
     try {
+        const messages: any[] = [{ role: 'system', content: systemPrompt }];
+        // Agregar historial
+        history.slice(-6).forEach(h => messages.push({ role: h.role, content: h.content }));
+        // Mensaje actual
+        messages.push({ role: 'user', content: userMessage });
+
         const completion = await groq.chat.completions.create({
-            messages: [{ role: 'system', content: systemPrompt }, ...history.slice(-6), { role: 'user', content: userMessage }],
+            messages,
             model: MODEL_SMART,
             temperature: 0.7,
+            max_tokens: 1024
         });
-        return completion.choices[0].message.content || "Error de respuesta.";
-    } catch (error) { return "Error técnico de IA."; }
+        return completion.choices[0].message.content || "Sin respuesta.";
+    } catch (error: any) {
+        console.error("❌ Error en Groq API:", error.message || error);
+        return `Ups, tuve un problema al procesar tu mensaje (Error: ${error.message?.substring(0, 50) || 'API error'}). ¿Podés intentar de nuevo?`;
+    }
 }
 
 export interface SupportResponse {
@@ -95,8 +110,10 @@ export interface SupportResponse {
 export async function handleSupportMessage(userMessage: string, userName: string | null, category: string, supportEmail: string, sessionLanguage?: string, sessionId?: string): Promise<SupportResponse> {
     const stateKey = sessionId || 'default';
     let state = conversationStates.get(stateKey) || { language: (sessionLanguage || 'es') as SupportedLanguage, history: [] };
+
     const context = searchRelevantContext(userMessage);
     const response = await generateHumanResponse(userMessage, context, userName, state.history);
+
     state.history.push({ role: 'user', content: userMessage }, { role: 'assistant', content: response });
     if (state.history.length > 10) state.history.splice(0, 2);
     conversationStates.set(stateKey, state);
@@ -117,7 +134,7 @@ export function getWelcomeMessage(userName: string | null, category: string, use
     const msgs = {
         es: `¡Hola${userName ? `, ${userName}` : ''}! 👋 Soy el experto de **AlasExpress**. ¿Buscás automatizar tu negocio o necesitás soporte?`,
         en: `Hello! 👋 I'm the **AlasExpress** expert. Looking to automate or need support?`,
-        pt: `Olá! 👋 Sou o especialista da **AlasExpress**. Quer automatizar seu negócio ou precisa de suporte?`
+        pt: `Olá! 👋 Sou o especialista da **AlasExpress**. Quer automatizar seu negócio o precisa de suporte?`
     };
     return msgs[(userLanguage || 'es') as SupportedLanguage];
 }
