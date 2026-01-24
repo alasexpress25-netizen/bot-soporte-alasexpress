@@ -1,10 +1,6 @@
 /**
  * Widget de Chat Embebible para AlasExpress
- *
- * Uso: <script src="https://tu-bot.railway.app/widget.js"></script>
- *
- * Opciones:
- * <script src="..." data-position="right" data-color="#667eea"></script>
+ * Versión con posicionamiento ajustable
  */
 (function() {
     'use strict';
@@ -16,15 +12,16 @@
     const PRIMARY_COLOR = SCRIPT?.dataset.color || '#667eea';
     const SECONDARY_COLOR = SCRIPT?.dataset.colorSecondary || '#764ba2';
 
-    // Evitar doble carga
+    // NUEVO: Permite ajustar la distancia desde el fondo (por defecto 90px para no tapar WhatsApp)
+    const BOTTOM_SPACING = SCRIPT?.dataset.bottom || '90px';
+
     if (window.__alasExpressChatLoaded) return;
     window.__alasExpressChatLoaded = true;
 
-    // Estilos del widget
     const styles = `
         #alas-chat-widget {
             position: fixed;
-            bottom: 20px;
+            bottom: ${BOTTOM_SPACING};
             ${POSITION}: 20px;
             z-index: 999999;
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -44,13 +41,8 @@
         }
         #alas-chat-button:hover {
             transform: scale(1.1);
-            box-shadow: 0 6px 25px rgba(0,0,0,0.35);
         }
-        #alas-chat-button svg {
-            width: 28px;
-            height: 28px;
-            fill: white;
-        }
+        #alas-chat-button svg { width: 28px; height: 28px; fill: white; }
         #alas-chat-button.open svg.chat-icon { display: none; }
         #alas-chat-button.open svg.close-icon { display: block; }
         #alas-chat-button svg.close-icon { display: none; }
@@ -72,32 +64,20 @@
             animation: slideUp 0.3s ease;
         }
         @keyframes slideUp {
-            from {
-                opacity: 0;
-                transform: translateY(20px);
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
         }
-        #alas-chat-iframe {
-            width: 100%;
-            height: 100%;
-            border: none;
-        }
+        #alas-chat-iframe { width: 100%; height: 100%; border: none; }
 
-        /* Responsive */
         @media (max-width: 480px) {
             #alas-chat-iframe-container {
                 width: calc(100vw - 40px);
-                height: calc(100vh - 120px);
+                height: calc(100vh - 180px);
                 bottom: 80px;
                 ${POSITION}: -10px;
             }
         }
 
-        /* Notification badge */
         #alas-chat-badge {
             position: absolute;
             top: -5px;
@@ -120,40 +100,30 @@
         }
     `;
 
-    // Crear estilos
     const styleSheet = document.createElement('style');
     styleSheet.textContent = styles;
     document.head.appendChild(styleSheet);
 
-    // Crear widget HTML
     const widget = document.createElement('div');
     widget.id = 'alas-chat-widget';
     widget.innerHTML = `
         <div id="alas-chat-iframe-container">
             <iframe id="alas-chat-iframe" src="${BOT_URL}/chat" title="Chat de Soporte"></iframe>
         </div>
-        <button id="alas-chat-button" aria-label="Abrir chat de soporte">
-            <svg class="chat-icon" viewBox="0 0 24 24">
-                <path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H6l-2 2V4h16v12z"/>
-                <path d="M7 9h10v2H7zm0-3h10v2H7zm0 6h7v2H7z"/>
-            </svg>
-            <svg class="close-icon" viewBox="0 0 24 24">
-                <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>
-            </svg>
+        <button id="alas-chat-button">
+            <svg class="chat-icon" viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H6l-2 2V4h16v12z"/><path d="M7 9h10v2H7zm0-3h10v2H7zm0 6h7v2H7z"/></svg>
+            <svg class="close-icon" viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
             <span id="alas-chat-badge">1</span>
         </button>
     `;
 
-    // Agregar al DOM
     document.body.appendChild(widget);
 
-    // Toggle chat
     const button = document.getElementById('alas-chat-button');
     const container = document.getElementById('alas-chat-iframe-container');
     const badge = document.getElementById('alas-chat-badge');
 
     let isOpen = false;
-
     button.addEventListener('click', () => {
         isOpen = !isOpen;
         container.classList.toggle('open', isOpen);
@@ -161,21 +131,5 @@
         badge.style.display = 'none';
     });
 
-    // Mostrar badge después de unos segundos (invitación a chatear)
-    setTimeout(() => {
-        if (!isOpen) {
-            badge.style.display = 'flex';
-        }
-    }, 5000);
-
-    // Cerrar con Escape
-    document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && isOpen) {
-            isOpen = false;
-            container.classList.remove('open');
-            button.classList.remove('open');
-        }
-    });
-
-    console.log('🚀 AlasExpress Chat Widget cargado');
+    setTimeout(() => { if (!isOpen) badge.style.display = 'flex'; }, 5000);
 })();
