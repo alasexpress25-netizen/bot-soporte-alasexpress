@@ -1,5 +1,5 @@
 /**
- * Servicio de IA para Soporte y VENTAS - Versión 5.5 "TOKEN SAVER & SHIELD"
+ * Servicio de IA para Soporte y VENTAS - Versión 5.6 "MULTI-LANGUAGE SHIELD"
  */
 
 import Groq from 'groq-sdk';
@@ -70,18 +70,26 @@ function searchRelevantContext(query: string): string {
     return matches.sort((a, b) => b.score - a.score).slice(0, 3).map(m => `DOC: ${m.doc.title}\nCONTENIDO: ${m.doc.content}`).join('\n\n---\n\n');
 }
 
-async function generateHumanResponse(userMessage: string, context: string, userName: string | null, history: { role: 'user' | 'assistant'; content: string }[]): Promise<string> {
+async function generateHumanResponse(userMessage: string, context: string, userName: string | null, history: { role: 'user' | 'assistant'; content: string }[], language: SupportedLanguage): Promise<string> {
     if (!groq) return "IA no configurada.";
 
-    // REGLAS ESTRICTAS PARA AHORRAR TOKENS Y MANTENER EL FOCO
-    const systemPrompt = `Eres el Asistente Experto de AlasExpress. Habla de "vos" (Argentina).
+    // Instrucciones dinámicas por idioma
+    const langInstructions = {
+        es: 'Responde en ESPAÑOL (de Argentina, usando "vos").',
+        en: 'Responde in ENGLISH.',
+        pt: 'Responda em PORTUGUÊS (do Brasil).'
+    };
 
-    REGLA DE ORO: Solo puedes hablar sobre AlasExpress, ServicePro, Lav Pro, Resto Go y gestión de negocios de estética/peluquería.
+    const systemPrompt = `Eres el Asistente Experto de AlasExpress.
+    IDIOMA OBLIGATORIO: ${langInstructions[language]}
 
-    SI EL USUARIO PREGUNTA ALGO AJENO (deportes, cocina, otros temas):
-    Responde respetuosamente: "Lo siento, soy un asistente especializado exclusivamente en las soluciones tecnológicas de AlasExpress. No puedo ayudarte con otros temas, pero si tenés dudas sobre nuestras Apps o el Bot de Turnos, estoy a tu disposición."
+    REGLA DE ORO: Solo puedes hablar sobre AlasExpress, ServicePro, Lav Pro, Resto Go y gestión de negocios de estética/peluquería. No respondas sobre otros temas.
 
-    CONTEXTO DE VENTA: ${context || 'Apps de gestión para negocios.'}`;
+    SI EL USUARIO PREGUNTA ALGO AJENO:
+    Responde educadamente en el idioma ${language} que solo eres un asistente de AlasExpress y no puedes ayudar con temas externos.
+
+    CONTEXTO DE VENTA: ${context || 'Apps de gestión para negocios.'}
+    Usuario: ${userName || 'Cliente'}`;
 
     try {
         const messages: any[] = [{ role: 'system', content: systemPrompt }];
@@ -91,8 +99,8 @@ async function generateHumanResponse(userMessage: string, context: string, userN
         const completion = await groq.chat.completions.create({
             messages,
             model: MODEL_SMART,
-            temperature: 0.5, // Menos temperatura = respuestas más directas y menos tokens desperdiciados
-            max_tokens: 400   // Límite para ahorrar tokens
+            temperature: 0.5,
+            max_tokens: 400
         });
         return completion.choices[0].message.content || "Sin respuesta.";
     } catch (error: any) {
@@ -112,11 +120,17 @@ export async function handleSupportMessage(userMessage: string, userName: string
     const stateKey = sessionId || 'default';
     let state = conversationStates.get(stateKey) || { language: (sessionLanguage || 'es') as SupportedLanguage, history: [] };
 
+    // Si viene un idioma en la sesión, lo actualizamos en el estado
+    if (sessionLanguage && ['es', 'en', 'pt'].includes(sessionLanguage)) {
+        state.language = sessionLanguage as SupportedLanguage;
+    }
+
     const context = searchRelevantContext(userMessage);
-    const response = await generateHumanResponse(userMessage, context, userName, state.history);
+    // PASAMOS EL IDIOMA A LA IA
+    const response = await generateHumanResponse(userMessage, context, userName, state.history, state.language);
 
     state.history.push({ role: 'user', content: userMessage }, { role: 'assistant', content: response });
-    if (state.history.length > 8) state.history.splice(0, 2); // Historial más corto para ahorrar tokens
+    if (state.history.length > 8) state.history.splice(0, 2);
     conversationStates.set(stateKey, state);
 
     const commercialKeywords = ['precio', 'costo', 'comprar', 'contratar', 'quiero', 'info', 'vender', 'plan', 'bot', 'turnos', 'demo', 'agenda'];
@@ -135,7 +149,7 @@ export function getWelcomeMessage(userName: string | null, category: string, use
     const msgs = {
         es: `¡Hola${userName ? `, ${userName}` : ''}! 👋 Soy el experto de **AlasExpress**. ¿Buscás automatizar tu negocio o necesitás soporte?`,
         en: `Hello! 👋 I'm the **AlasExpress** expert. Looking to automate or need support?`,
-        pt: `Olá! 👋 Sou o especialista da **AlasExpress**. Quer automatizar seu negócio o precisa de suporte?`
+        pt: `Olá! 👋 Sou o especialista da **AlasExpress**. Quer automatizar seu negócio o precisa de soporte?`
     };
     return msgs[(userLanguage || 'es') as SupportedLanguage];
 }
