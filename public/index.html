@@ -6,11 +6,7 @@
     <title>Bot Soporte Web - AlasExpress</title>
     <script src="/socket.io/socket.io.js"></script>
     <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
             background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
@@ -22,216 +18,111 @@
             color: white;
             padding: 20px;
         }
-        .container {
-            text-align: center;
-            max-width: 600px;
-        }
-        .logo {
-            font-size: 4rem;
-            margin-bottom: 1rem;
-        }
-        h1 {
-            font-size: 2rem;
-            margin-bottom: 0.5rem;
-        }
-        .subtitle {
-            color: #8892b0;
-            margin-bottom: 2rem;
-            font-size: 1.1rem;
-        }
-        .status-card {
-            background: rgba(255,255,255,0.05);
-            padding: 2rem;
-            border-radius: 16px;
-            margin: 2rem 0;
-        }
-        .status-item {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 1rem 0;
-            border-bottom: 1px solid rgba(255,255,255,0.1);
-        }
-        .status-item:last-child {
-            border-bottom: none;
-        }
-        .status-label {
-            color: #8892b0;
-        }
-        .status-value {
-            color: #64ffda;
-            font-weight: 600;
-        }
-        .btn-group {
-            display: flex;
-            gap: 1rem;
-            justify-content: center;
-            flex-wrap: wrap;
-            margin-top: 2rem;
-        }
-        .btn {
-            padding: 0.75rem 1.5rem;
-            border-radius: 50px;
-            font-weight: 600;
-            text-decoration: none;
-            transition: all 0.3s;
-            border: none;
-            cursor: pointer;
-            font-size: 1rem;
-        }
-        .btn-primary {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-        }
-        .btn-primary:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
-        }
-        .btn-secondary {
-            background: rgba(255,255,255,0.1);
-            color: white;
-        }
-        .btn-secondary:hover {
-            background: rgba(255,255,255,0.2);
-        }
-        .embed-code {
-            margin-top: 2rem;
-            padding: 1.5rem;
-            background: rgba(0,0,0,0.3);
-            border-radius: 12px;
-            text-align: left;
-        }
-        .embed-code h3 {
-            color: #64ffda;
-            margin-bottom: 1rem;
-            font-size: 1rem;
-        }
-        .embed-code code {
-            display: block;
-            background: rgba(0,0,0,0.5);
-            padding: 1rem;
-            border-radius: 8px;
-            color: #e6db74;
-            font-size: 0.85rem;
-            overflow-x: auto;
-            white-space: pre-wrap;
-            word-break: break-all;
-        }
-        .docs-section {
-            margin-top: 2rem;
-            text-align: left;
-        }
-        .docs-section h3 {
-            color: #64ffda;
-            margin-bottom: 1rem;
-        }
-        .docs-section ul {
-            list-style: none;
-            padding: 0;
-        }
-        .docs-section li {
-            padding: 0.5rem 0;
-            color: #8892b0;
-        }
-        .docs-section li::before {
-            content: '📁 ';
-        }
+        .container { text-align: center; max-width: 600px; width: 100%; }
+        .logo { font-size: 4rem; margin-bottom: 1rem; }
+        h1 { font-size: 2rem; margin-bottom: 0.5rem; }
+        .subtitle { color: #8892b0; margin-bottom: 2rem; font-size: 1.1rem; }
+
+        /* Language Switcher */
+        .lang-switcher { margin-bottom: 20px; display: flex; justify-content: center; gap: 10px; }
+        .lang-btn { padding: 5px 15px; border-radius: 20px; border: 1px solid #64ffda; background: transparent; color: #64ffda; cursor: pointer; transition: 0.3s; }
+        .lang-btn.active { background: #64ffda; color: #1a1a2e; }
+
+        .status-card { background: rgba(255,255,255,0.05); padding: 2rem; border-radius: 16px; margin: 1rem 0; }
+        .status-item { display: flex; align-items: center; justify-content: space-between; padding: 1rem 0; border-bottom: 1px solid rgba(255,255,255,0.1); }
+        .status-item:last-child { border-bottom: none; }
+        .status-label { color: #8892b0; }
+        .status-value { color: #64ffda; font-weight: 600; }
+
+        .btn-group { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; margin-top: 2rem; }
+        .btn { padding: 0.75rem 1.5rem; border-radius: 50px; font-weight: 600; text-decoration: none; transition: all 0.3s; border: none; cursor: pointer; font-size: 1rem; }
+        .btn-primary { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; }
+        .btn-success { background: linear-gradient(135deg, #00b09b 0%, #96c93d 100%); color: white; }
+        .btn-secondary { background: rgba(255,255,255,0.1); color: white; }
+        .btn:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(0,0,0,0.3); }
+
+        .embed-code { margin-top: 2rem; padding: 1.5rem; background: rgba(0,0,0,0.3); border-radius: 12px; text-align: left; }
+        .embed-code h3 { color: #64ffda; margin-bottom: 1rem; font-size: 1rem; }
+        .embed-code code { display: block; background: rgba(0,0,0,0.5); padding: 1rem; border-radius: 8px; color: #e6db74; font-size: 0.85rem; overflow-x: auto; white-space: pre-wrap; }
     </style>
 </head>
 <body>
     <div class="container">
         <div class="logo">🤖</div>
         <h1>Bot Soporte Web</h1>
-        <p class="subtitle">Plataforma de soporte con IA para AlasExpress</p>
+        <p class="subtitle">Plataforma Inteligente AlasExpress</p>
+
+        <!-- Selector de Idioma para el Test -->
+        <div class="lang-switcher">
+            <button class="lang-btn active" onclick="setLang('es')">🇪🇸 ES</button>
+            <button class="lang-btn" onclick="setLang('en')">🇺🇸 EN</button>
+            <button class="lang-btn" onclick="setLang('pt')">🇧🇷 PT</button>
+        </div>
 
         <div class="status-card">
-            <div class="status-item">
-                <span class="status-label">Estado</span>
-                <span class="status-value" id="status">Cargando...</span>
-            </div>
-            <div class="status-item">
-                <span class="status-label">Versión</span>
-                <span class="status-value" id="version">2.0.0</span>
-            </div>
-            <div class="status-item">
-                <span class="status-label">Sesiones Activas</span>
-                <span class="status-value" id="sessions">0</span>
-            </div>
-            <div class="status-item">
-                <span class="status-label">Categorías</span>
-                <span class="status-value" id="categories">-</span>
-            </div>
+            <div class="status-item"><span class="status-label">Estado</span><span class="status-value" id="status">Cargando...</span></div>
+            <div class="status-item"><span class="status-label">Versión</span><span class="status-value">2.5.0 (Smart)</span></div>
+            <div class="status-item"><span class="status-label">Sesiones</span><span class="status-value" id="sessions">0</span></div>
         </div>
 
         <div class="btn-group">
-            <a href="/chat" class="btn btn-primary">💬 Abrir Chat</a>
-            <button class="btn btn-secondary" onclick="reloadDocs()">🔄 Recargar Docs</button>
+            <a href="/chat" id="btnChat" class="btn btn-primary">💬 Abrir Chat Soporte</a>
+            <a href="/chat?intent=quiero_bot" id="btnSales" class="btn btn-success">🚀 Quiero mi Bot (Venta)</a>
+            <button class="btn btn-secondary" onclick="reloadDocs()">🔄 Recargar Conocimiento</button>
         </div>
 
         <div class="embed-code">
-            <h3>📋 Código para embeber en tu sitio web:</h3>
-            <code id="embedCode">&lt;script src="https://TU-DOMINIO/widget.js"&gt;&lt;/script&gt;</code>
-        </div>
-
-        <div class="docs-section">
-            <h3>📚 Estructura de Documentos</h3>
-            <ul>
-                <li><strong>docs/main/</strong> - Documentos de la web principal</li>
-                <li><strong>docs/apps/</strong> - Documentos sobre aplicaciones</li>
-                <li><strong>docs/servicios/</strong> - Información de servicios</li>
-            </ul>
-            <p style="color: #8892b0; margin-top: 1rem; font-size: 0.9rem;">
-                Agregá archivos .md en estas carpetas para que el bot los use como base de conocimiento.
-            </p>
+            <h3>📋 Código para Hostinger (con detección de idioma):</h3>
+            <code id="embedCode">&lt;script src="https://TU-DOMINIO/widget.js" data-bottom="90px"&gt;&lt;/script&gt;</code>
         </div>
     </div>
 
     <script>
-        // Check health
+        let currentLang = 'es';
+
+        function setLang(lang) {
+            currentLang = lang;
+            document.querySelectorAll('.lang-btn').forEach(b => b.classList.toggle('active', b.innerText.toLowerCase().includes(lang)));
+
+            // Actualizar links de los botones
+            document.getElementById('btnChat').href = `/chat?lang=${lang}`;
+            document.getElementById('btnSales').href = `/chat?intent=quiero_bot&lang=${lang}`;
+
+            // Actualizar texto del botón de ventas según idioma
+            const salesTexts = { es: '🚀 Quiero mi Bot', en: '🚀 I want my Bot', pt: '🚀 Quero meu Bot' };
+            document.getElementById('btnSales').textContent = salesTexts[lang];
+        }
+
         async function checkHealth() {
             try {
                 const res = await fetch('/api/health');
                 const data = await res.json();
-                document.getElementById('status').textContent = data.status === 'online' ? '✅ Online' : '❌ Offline';
-                document.getElementById('version').textContent = data.version;
-
-                // Update embed code with actual URL
+                document.getElementById('status').textContent = '✅ Online';
                 const currentUrl = window.location.origin;
-                document.getElementById('embedCode').textContent =
-                    `<script src="${currentUrl}/widget.js"><\/script>`;
-            } catch (e) {
-                document.getElementById('status').textContent = '❌ Error';
-            }
+                document.getElementById('embedCode').textContent = `<script src="${currentUrl}/widget.js" data-bottom="90px"><\/script>`;
+            } catch (e) { document.getElementById('status').textContent = '❌ Error'; }
         }
 
-        // Get stats
         async function getStats() {
             try {
                 const res = await fetch('/api/stats');
                 const data = await res.json();
                 document.getElementById('sessions').textContent = data.activeSessions;
-                document.getElementById('categories').textContent = data.categories.length;
-            } catch (e) {
-                console.error('Error getting stats:', e);
-            }
+            } catch (e) {}
         }
 
-        // Reload docs
         async function reloadDocs() {
-            try {
-                const res = await fetch('/api/reload-docs', { method: 'POST' });
-                const data = await res.json();
-                alert(data.success ? '✅ Documentos recargados!' : '❌ Error al recargar');
-                getStats();
-            } catch (e) {
-                alert('❌ Error al recargar documentos');
-            }
+            const res = await fetch('/api/reload-docs', { method: 'POST' });
+            alert('✅ Conocimiento actualizado');
         }
 
         // Init
         checkHealth();
         getStats();
-        setInterval(getStats, 30000);
+        setLang('es'); // Por defecto
     </script>
+
+    <!-- Widget cargado en la misma página para test -->
+    <script src="/widget.js" data-bottom="20px"></script>
 </body>
 </html>

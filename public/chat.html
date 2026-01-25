@@ -12,7 +12,6 @@
         .chat-header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 15px; text-align: center; }
         .chat-header h1 { font-size: 1.1rem; }
         .chat-header p { opacity: 0.8; font-size: 0.75rem; }
-
         .chat-messages { flex: 1; padding: 15px; overflow-y: auto; background: #f8f9fa; display: flex; flex-direction: column; gap: 12px; }
         .message { display: flex; flex-direction: column; max-width: 85%; animation: fadeIn 0.3s ease; }
         @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
@@ -21,21 +20,17 @@
         .message-content { padding: 10px 14px; border-radius: 15px; font-size: 0.92rem; line-height: 1.4; white-space: pre-wrap; }
         .message.user .message-content { background: #667eea; color: white; border-bottom-right-radius: 2px; }
         .message.bot .message-content { background: white; color: #333; border-bottom-left-radius: 2px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
-
         .contact-form { background: #fff; border: 2px solid #667eea; border-radius: 15px; padding: 15px; margin-top: 10px; width: 100%; }
         .contact-form input, .contact-form textarea { width: 100%; padding: 8px; margin-bottom: 8px; border: 1px solid #ddd; border-radius: 8px; font-size: 0.85rem; }
         .contact-form button { width: 100%; padding: 10px; background: #667eea; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; }
-
         .typing-indicator { display: none; padding: 10px 14px; background: white; border-radius: 15px; width: fit-content; align-self: flex-start; }
         .typing-indicator.show { display: flex; gap: 4px; }
         .typing-indicator span { width: 6px; height: 6px; background: #667eea; border-radius: 50%; animation: bounce 1.4s infinite ease-in-out both; }
         @keyframes bounce { 0%, 80%, 100% { transform: scale(0); } 40% { transform: scale(1); } }
-
         .chat-input-area { padding: 12px; background: white; border-top: 1px solid #eee; }
         .chat-input-wrapper { display: flex; gap: 8px; background: #f1f3f4; padding: 4px 4px 4px 15px; border-radius: 25px; align-items: center; }
         .chat-input { flex: 1; padding: 8px 0; border: none; background: transparent; font-size: 0.92rem; outline: none; }
         .send-btn { width: 35px; height: 35px; border: none; border-radius: 50%; background: #667eea; color: white; cursor: pointer; display: flex; align-items: center; justify-content: center; }
-
         .welcome-screen { position: absolute; inset: 0; background: white; z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; text-align: center; }
         .language-selector { display: flex; gap: 8px; margin-bottom: 20px; }
         .lang-btn { padding: 6px 12px; border: 1.5px solid #ddd; border-radius: 15px; background: white; cursor: pointer; font-size: 0.85rem; }
@@ -51,7 +46,6 @@
             <h1 id="headerTitle">Soporte AlasExpress</h1>
             <p id="headerSubtitle">Estamos para ayudarte</p>
         </div>
-
         <div id="welcomeScreen" class="welcome-screen">
             <div class="language-selector">
                 <button class="lang-btn active" data-lang="es">🇪🇸 ES</button>
@@ -63,11 +57,9 @@
             <input type="text" id="nameInput" class="name-input" placeholder="Tu nombre..." maxlength="30">
             <button id="startBtn" class="start-btn">Comenzar</button>
         </div>
-
         <div id="chatMessages" class="chat-messages hidden">
             <div id="typingIndicator" class="typing-indicator"><span></span><span></span><span></span></div>
         </div>
-
         <div id="chatInputArea" class="chat-input-area hidden">
             <div class="chat-input-wrapper">
                 <input type="text" id="messageInput" class="chat-input" placeholder="..." maxlength="500">
@@ -77,16 +69,23 @@
             </div>
         </div>
     </div>
-
     <script>
         const socket = io();
         let sessionId = null;
-        let currentLanguage = localStorage.getItem('alas_support_lang') || 'es';
+
+        // Detectar parámetros desde la URL
+        const urlParams = new URLSearchParams(window.location.search);
+        const intent = urlParams.get('intent');
+        const langParam = urlParams.get('lang'); // Nuevo: detectar idioma desde URL
+
+        // Prioridad de idioma: 1. URL (?lang=), 2. LocalStorage, 3. Español por defecto
+        let currentLanguage = langParam || localStorage.getItem('alas_support_lang') || 'es';
+        if (!['es', 'en', 'pt'].includes(currentLanguage)) currentLanguage = 'es';
 
         const translations = {
-            es: { title: "AlasExpress", sub: "Ventas & Soporte", welcome: "👋 ¡Hola!", askName: "¿Cómo te llamás?", start: "Comenzar", placeholder: "Escribí tu mensaje...", formTitle: "📋 ¡Dejanos tus datos!", formBtn: "Enviar 🚀" },
-            en: { title: "AlasExpress", sub: "Sales & Support", welcome: "👋 Hello!", askName: "What's your name?", start: "Start", placeholder: "Type here...", formTitle: "📋 Leave your info!", formBtn: "Send 🚀" },
-            pt: { title: "AlasExpress", sub: "Vendas & Suporte", welcome: "👋 Olá!", askName: "Qual é o seu nome?", start: "Começar", placeholder: "Digite aqui...", formTitle: "📋 Deixe seus dados!", formBtn: "Enviar 🚀" }
+            es: { title: "AlasExpress", sub: "Ventas & Soporte", welcome: "👋 ¡Hola!", askName: "¿Cómo te llamás?", start: "Comenzar", placeholder: "Escribí tu mensaje...", formTitle: "📋 ¡Dejanos tus datos!", formBtn: "Enviar 🚀", autoMsg: "Quiero más información sobre el Bot de Turnos para mi negocio.", interestedName: "Cliente Interesado" },
+            en: { title: "AlasExpress", sub: "Sales & Support", welcome: "👋 Hello!", askName: "What's your name?", start: "Start", placeholder: "Type here...", formTitle: "📋 Leave your info!", formBtn: "Send 🚀", autoMsg: "I want more information about the Appointment Bot for my business.", interestedName: "Interested Client" },
+            pt: { title: "AlasExpress", sub: "Vendas & Suporte", welcome: "👋 Olá!", askName: "Qual é o seu nome?", start: "Começar", placeholder: "Digite aqui...", formTitle: "📋 Deixe seus datos!", formBtn: "Enviar 🚀", autoMsg: "Quero mais informações sobre o Bot de Agendamento para o meu negócio.", interestedName: "Cliente Interessado" }
         };
 
         function applyLang() {
@@ -119,9 +118,17 @@
         const sendBtn = document.getElementById('sendBtn');
         const typingIndicator = document.getElementById('typingIndicator');
 
-        function startChat() {
-            const userName = nameInput.value.trim() || 'Visitante';
+        function startChat(autoName = null) {
+            const userName = autoName || nameInput.value.trim() || 'Visitante';
             socket.emit('start_chat', { userName, category: 'main', language: currentLanguage });
+        }
+
+        // Si hay un intent especial (quiero_bot), iniciar chat automáticamente
+        if (intent === 'quiero_bot') {
+            setTimeout(() => {
+                const t = translations[currentLanguage];
+                startChat(t.interestedName);
+            }, 800);
         }
 
         startBtn.addEventListener('click', startChat);
@@ -132,6 +139,14 @@
             chatMessages.classList.remove('hidden');
             chatInputArea.classList.remove('hidden');
             addMessage(data.message, 'bot');
+
+            if (intent === 'quiero_bot') {
+                setTimeout(() => {
+                    const t = translations[currentLanguage];
+                    addMessage(t.autoMsg, 'user');
+                    socket.emit('user_message', { sessionId, message: t.autoMsg });
+                }, 1000);
+            }
         });
 
         function sendMessage() {
@@ -162,10 +177,10 @@
             formDiv.innerHTML = `
                 <h3 style="font-size: 0.9rem; color: #667eea; margin-bottom: 10px;">${t.formTitle}</h3>
                 <form action="https://formspree.io/f/xvzzwzwn" method="POST">
-                    <input type="text" name="name" placeholder="Tu nombre" required>
-                    <input type="email" name="email" placeholder="Tu email" required>
-                    <input type="tel" name="phone" placeholder="Tu WhatsApp" required>
-                    <textarea name="message" placeholder="¿En qué podemos ayudarte?"></textarea>
+                    <input type="text" name="name" placeholder="${currentLanguage === 'pt' ? 'Seu nome' : 'Tu nombre'}" required>
+                    <input type="email" name="email" placeholder="Email" required>
+                    <input type="tel" name="phone" placeholder="${currentLanguage === 'pt' ? 'Seu WhatsApp' : 'Tu WhatsApp'}" required>
+                    <textarea name="message" placeholder="${currentLanguage === 'pt' ? 'Como podemos ajudar?' : '¿En qué podemos ayudarte?'}"></textarea>
                     <button type="submit">${t.formBtn}</button>
                 </form>
             `;
