@@ -82,9 +82,9 @@ async function generateHumanResponse(userMessage: string, context: string, userN
         pt: 'Responda em PORTUGUÊS (do Brasil).'
     };
 
-    const systemPrompt = `Eres el Asistente Experto de AlasExpress.
+    const systemPrompt = `Eres el Asistente Experto de AlasTecno.
     IDIOMA OBLIGATORIO: ${langInstructions[language]}
-    REGLA DE ORO: Solo puedes hablar sobre AlasExpress y sus servicios tecnológicos.
+    REGLA DE ORO: Solo puedes hablar sobre AlasTecno y sus servicios tecnológicos.
     Usuario: ${safeName}`;
 
     try {
@@ -138,12 +138,13 @@ export function getWelcomeMessage(userName: any, category: string, userLanguage?
     const safeName = (typeof userName === 'string' && userName !== '[object Object]') ? userName : 'Visitante';
 
     const msgs = {
-        es: `¡Hola${safeName !== 'Visitante' ? `, ${safeName}` : ''}! 👋 Soy el experto de **AlasExpress**. ¿Buscás automatizar tu negocio o necesitás soporte?`,
-        en: `Hello! 👋 I'm the **AlasExpress** expert. Looking to automate or need support?`,
-        pt: `Olá! 👋 Sou o especialista da **AlasExpress**. Quer automatizar seu negócio o precisa de suporte?`
+        es: `¡Hola${safeName !== 'Visitante' ? `, ${safeName}` : ''}! 👋 Soy el experto de **Alas Tecno**. ¿Buscás automatizar tu negocio o necesitás soporte?`,
+        en: `Hello! 👋 I'm the **Alas Tecno** expert. Looking to automate or need support?`,
+        pt: `Olá! 👋 Sou o especialista da **Alas Tecno**. Quer automatizar seu negócio o precisa de suporte?`
     };
     return msgs[(userLanguage || 'es') as SupportedLanguage];
 }
 
 export function getAvailableCategories() { return [{ id: 'general', name: 'Soporte & Ventas' }]; }
 export function reloadDocuments(): void { loadHelpDocuments(); conversationStates.clear(); }
+
