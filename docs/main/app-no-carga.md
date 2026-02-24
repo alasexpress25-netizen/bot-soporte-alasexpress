@@ -9,9 +9,15 @@ carga, cargar, blanco, pantalla, lento, tarda, espera, loading, cargando, no abr
 - Tarda mucho en abrir
 - Se cierra sola
 
+
 ## Solución
 
-### Paso 1: Reiniciá la app
+### Paso 1: Actualizá la página/app
+- Si la app o web no carga, lo primero que debés intentar es actualizar la página o la app:
+	- En web: presioná <b>F5</b>, <b>Ctrl+Shift+R</b> o el botón de recargar del navegador.
+	- En app: cerrá y volvé a abrir la aplicación, o buscá el botón de actualizar si está disponible.
+
+### Paso 2: Reiniciá la app
 1. Cerrá completamente la aplicación
 2. En Android: Andá a recientes y deslizá para cerrar
 3. En iPhone: Deslizá hacia arriba desde abajo

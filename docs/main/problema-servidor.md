@@ -10,7 +10,13 @@ caído, caido, servidor, azure, sistema, error, no funciona, no carga, no conect
 - No funciona para nadie
 - Error 500, error 503, error de servidor
 
+
 ## Solución
+
+### Paso 1: Actualizá la página/app
+- Si la app o web no carga o ves error de servidor, lo primero que debés intentar es actualizar la página o la app:
+    - En web: presioná <b>F5</b>, <b>Ctrl+Shift+R</b> o el botón de recargar del navegador.
+    - En app: cerrá y volvé a abrir la aplicación, o buscá el botón de actualizar si está disponible.
 
 Si estás viendo errores de servidor o la app no conecta, puede ser una caída temporal del sistema.
 

@@ -104,6 +104,9 @@
     styleSheet.textContent = styles;
     document.head.appendChild(styleSheet);
 
+
+
+
     const widget = document.createElement('div');
     widget.id = 'alas-chat-widget';
     widget.innerHTML = `
@@ -124,6 +127,7 @@
     const badge = document.getElementById('alas-chat-badge');
 
     let isOpen = false;
+
     button.addEventListener('click', () => {
         isOpen = !isOpen;
         container.classList.toggle('open', isOpen);

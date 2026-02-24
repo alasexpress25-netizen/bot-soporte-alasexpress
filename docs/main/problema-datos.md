@@ -10,9 +10,15 @@ datos, información, info, lee, leer, carga, cargar, muestra, mostrar, vacío, v
 - Los datos no cargan
 - La pantalla está vacía
 
+
 ## Solución
 
-### Paso 1: Verificá tu conexión
+### Paso 1: Actualizá la página/app
+- Si la app o web no carga datos, lo primero que debés intentar es actualizar la página o la app:
+	- En web: presioná <b>F5</b>, <b>Ctrl+Shift+R</b> o el botón de recargar del navegador.
+	- En app: cerrá y volvé a abrir la aplicación, o buscá el botón de actualizar si está disponible.
+
+### Paso 2: Verificá tu conexión
 - Asegurate de tener buena conexión a internet (WiFi o datos móviles)
 - Probá abrir otra app que use internet para confirmar
 
