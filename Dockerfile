@@ -13,7 +13,7 @@ RUN npm ci
 COPY . .
 
 # Build TypeScript
-RUN npm run build
+RUN chmod +x node_modules/.bin/tsc && npm run build
 
 # Production stage
 FROM node:18-alpine
