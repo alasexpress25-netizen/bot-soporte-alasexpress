@@ -12,7 +12,7 @@ pedido, envío, envio, paquete, llegó, llego, demora, tarda, rastreo, tracking,
 ## Solución
 
 ### Para rastrear tu pedido
-1. Abrí la app AlasExpress
+1. Abrí la app Alas Tecno
 2. Andá a "Mis pedidos"
 3. Tocá en el pedido que querés rastrear
 4. Vas a ver el estado actual y la ubicación del repartidor

@@ -1,5 +1,5 @@
 /**
- * Widget de Chat Embebible para AlasExpress
+ * Widget de Chat Embebible para Alas Tecno
  * Versión con posicionamiento ajustable
  */
 (function() {
@@ -15,8 +15,8 @@
     // NUEVO: Permite ajustar la distancia desde el fondo (por defecto 90px para no tapar WhatsApp)
     const BOTTOM_SPACING = SCRIPT?.dataset.bottom || '90px';
 
-    if (window.__alasExpressChatLoaded) return;
-    window.__alasExpressChatLoaded = true;
+    if (window.__Alas TecnoChatLoaded) return;
+    window.__Alas TecnoChatLoaded = true;
 
     const styles = `
         #alas-chat-widget {

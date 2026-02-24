@@ -12,7 +12,7 @@ cuenta, perfil, datos, cambiar, modificar, actualizar, email, teléfono, celular
 ## Solución
 
 ### Para cambiar datos de tu cuenta
-1. Abrí la app AlasExpress
+1. Abrí la app Alas Tecno
 2. Andá a "Mi perfil" (ícono de persona)
 3. Tocá "Editar perfil"
 4. Modificá los datos que necesites

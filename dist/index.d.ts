@@ -1,5 +1,5 @@
 /**
- * Bot de Soporte Web para AlasExpress
+ * Bot de Soporte Web para Alas Tecno
  * Versión 2.0 - Plataforma Web (sin WhatsApp)
  *
  * Características:

@@ -23,7 +23,7 @@ carga, cargar, blanco, pantalla, lento, tarda, espera, loading, cargando, no abr
 
 ### Paso 3: Limpiá la caché (Android)
 1. Andá a Configuración → Aplicaciones
-2. Buscá AlasExpress
+2. Buscá Alas Tecno
 3. Tocá "Almacenamiento"
 4. Tocá "Borrar caché"
 

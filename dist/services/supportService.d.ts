@@ -1,41 +1,19 @@
 /**
- * Servicio de IA para Soporte Web - Económico y eficiente
- * Versión 2.0 - Con soporte para múltiples carpetas de documentos
- *
- * Estructura de carpetas:
- * - docs/main/      -> Documentos de la página web principal
- * - docs/apps/      -> Documentos sobre las apps
- * - docs/servicios/ -> Otros servicios
- *
- * Usa búsqueda por palabras clave + IA solo cuando es necesario
- * para minimizar el consumo de tokens.
+ * Servicio de IA para Soporte y VENTAS - Versión 5.7 "FIX NAME BUG"
  */
 export declare function initializeAI(): void;
-/**
- * Obtiene las categorías disponibles
- */
-export declare function getAvailableCategories(): {
-    id: string;
-    name: string;
-    description: string;
-    docCount: number;
-}[];
 export interface SupportResponse {
     found: boolean;
     message: string;
     needsHumanSupport: boolean;
     category?: string;
+    isLead?: boolean;
 }
-/**
- * Procesa un mensaje de soporte y devuelve la respuesta
- */
-export declare function handleSupportMessage(userMessage: string, userName: string | null, category: string, supportEmail: string): Promise<SupportResponse>;
-/**
- * Respuesta de bienvenida según categoría
- */
-export declare function getWelcomeMessage(userName: string | null, category: string): string;
-/**
- * Recargar documentos de ayuda
- */
+export declare function handleSupportMessage(userMessage: string, userName: any, category: string, supportEmail: string, sessionLanguage?: string, sessionId?: string): Promise<SupportResponse>;
+export declare function getWelcomeMessage(userName: any, category: string, userLanguage?: string): string;
+export declare function getAvailableCategories(): {
+    id: string;
+    name: string;
+}[];
 export declare function reloadDocuments(): void;
 //# sourceMappingURL=supportService.d.ts.map

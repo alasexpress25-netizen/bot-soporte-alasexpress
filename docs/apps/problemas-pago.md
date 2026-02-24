@@ -132,7 +132,7 @@ Los reembolsos se procesan **caso por caso**:
 ## 📞 Contacto de Soporte
 
 Para problemas de pago, contactanos con:
-- **Email**: alasexpress25@gmail.com
+- **Email**: Alas Tecno25@gmail.com
 - **WhatsApp**: +54 9 11 3465-9651
 
 **Información necesaria:**

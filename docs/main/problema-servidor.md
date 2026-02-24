@@ -23,7 +23,7 @@ Si estás viendo errores de servidor o la app no conecta, puede ser una caída t
 3. **Cerrá y volvé a abrir la app** - A veces eso soluciona el problema
 
 4. **Revisá nuestro Instagram** - Publicamos avisos de mantenimiento y caídas
-   👉 @alasexpress.25
+   👉 @Alas Tecno.25
 
 ### Si el problema persiste más de 30 minutos
 

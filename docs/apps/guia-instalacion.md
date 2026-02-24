@@ -136,7 +136,7 @@ Cuando haya una nueva versión:
 ## 📞 ¿Necesitás ayuda?
 
 Si tenés problemas con la instalación:
-- **Email**: alasexpress25@gmail.com
+- **Email**: Alas Tecno25@gmail.com
 - **WhatsApp**: +54 9 11 3465-9651
 
 **Incluí en tu mensaje:**

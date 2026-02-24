@@ -226,9 +226,9 @@ Significa que el bot no te reconoce. Asegurate de escribir tu nombre exactamente
 
 Si tenés problemas con el bot de agenda:
 
-- **Email**: alasexpress25@gmail.com
+- **Email**: Alas Tecno25@gmail.com
 - **WhatsApp**: +54 9 11 3465-9651
-- **Web**: https://alasexpressweb.com
+- **Web**: https://Alas Tecnoweb.com
 
 ### Información útil para soporte:
 - Nombre del negocio/salón

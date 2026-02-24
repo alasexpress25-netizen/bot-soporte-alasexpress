@@ -1,7 +1,7 @@
 /**
- * Configuración de Firebase Admin para AlasExpress
+ * Configuración de Firebase Admin para Alas Tecno
  *
- * SEGURIDAD: Este bot SOLO funciona con el proyecto alasexpresspro
+ * SEGURIDAD: Este bot SOLO funciona con el proyecto Alas Tecnopro
  * No se puede usar con otros proyectos de Firebase
  */
 import * as admin from 'firebase-admin';

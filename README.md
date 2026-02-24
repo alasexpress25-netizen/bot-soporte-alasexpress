@@ -1,6 +1,6 @@
-# Bot Soporte Web - AlasExpress
+# Bot Soporte Web - Alas Tecno
 
-Bot de soporte con IA para la página web de AlasExpress. Versión 2.0 - Plataforma Web (sin WhatsApp).
+Bot de soporte con IA para la página web de Alas Tecno. Versión 2.0 - Plataforma Web (sin WhatsApp).
 
 ## 🚀 Características
 
@@ -33,8 +33,8 @@ Crea un archivo `.env` con:
 ```env
 PORT=3000
 GROQ_API_KEY=tu_groq_api_key
-SUPPORT_EMAIL=soporte@alasexpress.com
-SITE_NAME=AlasExpress
+SUPPORT_EMAIL=soporte@Alas Tecno.com
+SITE_NAME=Alas Tecno
 ALLOWED_ORIGINS=*
 ```
 
@@ -123,5 +123,5 @@ Contenido con **palabras clave** importantes.
 
 ## 📞 Soporte
 
-- Email: soporte@alasexpress.com
-- Instagram: @alasexpress.25
+- Email: soporte@Alas Tecno.com
+- Instagram: @Alas Tecno.25

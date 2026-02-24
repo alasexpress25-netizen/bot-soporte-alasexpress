@@ -1,5 +1,5 @@
 /**
- * Bot de Soporte Web para AlasExpress
+ * Bot de Soporte Web para Alas Tecno
  * Versión 2.0 - Plataforma Web (sin WhatsApp)
  *
  * Características:
@@ -29,8 +29,8 @@ import { Request, Response } from 'express';
 require('dotenv').config({ path: path.resolve(__dirname, '..', '.env') });
 
 const PORT = parseInt(process.env.PORT || '3000', 10);
-const SUPPORT_EMAIL = process.env.SUPPORT_EMAIL || 'soporte@alasexpress.com';
-const SITE_NAME = process.env.SITE_NAME || 'AlasExpress';
+const SUPPORT_EMAIL = process.env.SUPPORT_EMAIL || 'soporte@Alas Tecno.com';
+const SITE_NAME = process.env.SITE_NAME || 'Alas Tecno';
 const ALLOWED_ORIGINS = process.env.ALLOWED_ORIGINS?.split(',') || ['*'];
 
 console.log(`

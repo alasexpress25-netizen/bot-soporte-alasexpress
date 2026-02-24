@@ -202,6 +202,6 @@ Sí, los clientes pueden cancelar sus turnos desde el bot siguiendo el menú de 
 ## 📞 Soporte
 
 ¿Problemas con el bot?
-- **Email**: alasexpress25@gmail.com
+- **Email**: Alas Tecno25@gmail.com
 - **WhatsApp**: +54 9 11 3465-9651
-- **Web**: https://alasexpressweb.com
+- **Web**: https://Alas Tecnoweb.com

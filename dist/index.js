@@ -1,6 +1,6 @@
 "use strict";
 /**
- * Bot de Soporte Web para AlasExpress
+ * Bot de Soporte Web para Alas Tecno
  * Versión 2.0 - Plataforma Web (sin WhatsApp)
  *
  * Características:
@@ -57,8 +57,8 @@ const supportService_1 = require("./services/supportService");
 // Cargar variables de entorno
 require('dotenv').config({ path: path.resolve(__dirname, '..', '.env') });
 const PORT = parseInt(process.env.PORT || '3000', 10);
-const SUPPORT_EMAIL = process.env.SUPPORT_EMAIL || 'soporte@alasexpress.com';
-const SITE_NAME = process.env.SITE_NAME || 'AlasExpress';
+const SUPPORT_EMAIL = process.env.SUPPORT_EMAIL || 'soporte@Alas Tecno.com';
+const SITE_NAME = process.env.SITE_NAME || 'Alas Tecno';
 const ALLOWED_ORIGINS = process.env.ALLOWED_ORIGINS?.split(',') || ['*'];
 console.log(`
 ╔════════════════════════════════════════════════════════════╗
@@ -143,25 +143,27 @@ io.on('connection', (socket) => {
         const sessionId = (0, uuid_1.v4)();
         const userName = data.userName || 'Visitante';
         const category = data.category || 'main';
+        const language = data.language || 'es';
         const session = {
             id: sessionId,
             userName,
             category,
+            language, // Guardar idioma en la sesión
             messages: [],
             createdAt: new Date(),
             lastActivity: new Date()
         };
         chatSessions.set(sessionId, session);
         socket.join(sessionId);
-        // Enviar mensaje de bienvenida
-        const welcomeMsg = (0, supportService_1.getWelcomeMessage)(userName, category);
+        // Enviar mensaje de bienvenida en el idioma del usuario
+        const welcomeMsg = (0, supportService_1.getWelcomeMessage)(userName, category, language);
         session.messages.push({ role: 'bot', content: welcomeMsg, timestamp: new Date() });
         socket.emit('chat_started', {
             sessionId,
             message: welcomeMsg,
             categories: (0, supportService_1.getAvailableCategories)()
         });
-        console.log(`💬 Chat iniciado: ${sessionId.substring(0, 8)} - ${userName} (${category})`);
+        console.log(`💬 Chat iniciado: ${sessionId.substring(0, 8)} - ${userName} (${category}) [${language}]`);
     });
     // Mensaje del usuario
     socket.on('user_message', async (data) => {
@@ -178,8 +180,10 @@ io.on('connection', (socket) => {
         // Indicador de escritura
         socket.emit('bot_typing', { typing: true });
         try {
-            // Procesar mensaje
-            const response = await (0, supportService_1.handleSupportMessage)(userMessage, session.userName, session.category || 'main', SUPPORT_EMAIL);
+            // Procesar mensaje - usar idioma de la sesión y sessionId
+            const response = await (0, supportService_1.handleSupportMessage)(userMessage, session.userName, session.category || 'main', SUPPORT_EMAIL, session.language, // Pasar idioma de la sesión
+            session.id // Pasar sessionId para mantener estado de conversación
+            );
             session.messages.push({ role: 'bot', content: response.message, timestamp: new Date() });
             socket.emit('bot_typing', { typing: false });
             socket.emit('bot_message', {

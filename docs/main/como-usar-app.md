@@ -13,7 +13,7 @@ usar, como, cómo, ayuda, tutorial, aprender, explicar, enseñar, no entiendo, f
 
 ¡Tenemos tutoriales y videos explicativos en nuestro Instagram! 📱
 
-👉 **Seguinos en Instagram: @alasexpress.25**
+👉 **Seguinos en Instagram: @Alas Tecno.25**
 
 Ahí vas a encontrar:
 - ✅ Videos tutoriales paso a paso
@@ -23,5 +23,5 @@ Ahí vas a encontrar:
 
 También podés mandarnos un mensaje directo por Instagram si tenés dudas específicas sobre cómo usar alguna función.
 
-🔗 Instagram: https://instagram.com/alasexpress.25
+🔗 Instagram: https://instagram.com/Alas Tecno.25
 

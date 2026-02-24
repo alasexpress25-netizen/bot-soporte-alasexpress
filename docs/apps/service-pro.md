@@ -280,9 +280,9 @@ Solo a los clientes que:
 
 Si tenés problemas con ServicePro:
 
-- **Email**: alasexpress25@gmail.com
+- **Email**: Alas Tecno25@gmail.com
 - **WhatsApp**: +54 9 11 3465-9651
-- **Web**: https://alasexpressweb.com
+- **Web**: https://Alas Tecnoweb.com
 - **Este chat de soporte** (bot con IA)
 
 ### Horario de atención humana:

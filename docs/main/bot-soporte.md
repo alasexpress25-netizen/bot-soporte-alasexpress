@@ -1,12 +1,12 @@
-# Bot de Soporte AlasExpress
+# Bot de Soporte Alas Tecno
 
 ## ¿Qué es este Bot?
 
-El Bot de Soporte de AlasExpress es un asistente virtual inteligente diseñado para responder preguntas y resolver problemas relacionados con:
+El Bot de Soporte de Alas Tecno es un asistente virtual inteligente diseñado para responder preguntas y resolver problemas relacionados con:
 
 - 📱 La app **ServicePro** (gestión de turnos)
 - 🤖 El **Bot de Agenda** (reserva de turnos por chat)
-- 🌐 La **página web** de AlasExpress
+- 🌐 La **página web** de Alas Tecno
 - 💳 **Pagos y suscripciones**
 - 🔧 **Problemas técnicos** comunes
 
@@ -44,7 +44,7 @@ Este bot tiene información sobre:
 - **FAQ**: Preguntas frecuentes sobre las apps
 
 ### Página Web (🌐)
-- Información general sobre AlasExpress
+- Información general sobre Alas Tecno
 - Cómo usar los servicios
 - Problemas de cuenta y login
 
@@ -98,9 +98,9 @@ Si el bot no encuentra información específica:
 3. **Te da el contacto de soporte** para ayuda humana
 
 ### Contacto de Soporte Humano:
-- **Email**: alasexpress25@gmail.com
+- **Email**: Alas Tecno25@gmail.com
 - **WhatsApp**: +54 9 11 3465-9651
-- **Web**: https://alasexpressweb.com
+- **Web**: https://Alas Tecnoweb.com
 
 **Horario de atención humana:**
 Lunes a Viernes: 9:00 - 18:00 (Argentina)
@@ -119,16 +119,16 @@ Sí, el bot usa **Groq** con el modelo **LLaMA 3.1** para:
 - Resumir información de forma clara
 
 ### ¿Los documentos se actualizan?
-Sí, el equipo de AlasExpress actualiza los documentos de ayuda regularmente con:
+Sí, el equipo de Alas Tecno actualiza los documentos de ayuda regularmente con:
 - Nuevas funcionalidades
 - Soluciones a problemas reportados
 - Mejoras en las explicaciones
 
 ---
 
-## 📝 Sobre AlasExpress
+## 📝 Sobre Alas Tecno
 
-**AlasExpress Web** es una empresa de soluciones tecnológicas que ofrece:
+**Alas Tecno Web** es una empresa de soluciones tecnológicas que ofrece:
 
 - 📱 **Apps de gestión** para negocios de servicios
 - 🤖 **Bots inteligentes** para atención al cliente
@@ -141,8 +141,8 @@ Sí, el equipo de AlasExpress actualiza los documentos de ayuda regularmente con
 3. **Bot de Soporte**: Este bot que estás usando ahora
 
 ### Contacto:
-- **Web**: https://alasexpressweb.com
-- **Email**: alasexpress25@gmail.com
+- **Web**: https://Alas Tecnoweb.com
+- **Email**: Alas Tecno25@gmail.com
 - **WhatsApp**: +54 9 11 3465-9651
 
 ---
@@ -162,7 +162,7 @@ Si el bot no puede resolver tu problema, te dará el contacto de soporte humano.
 No, el bot solo proporciona información y ayuda. Para cambios en tu cuenta, debés contactar a soporte humano.
 
 ### ¿Cómo reporto un error en el bot?
-Escribí a alasexpress25@gmail.com describiendo:
+Escribí a Alas Tecno25@gmail.com describiendo:
 - Qué preguntaste
 - Qué respondió el bot
 - Qué esperabas que respondiera

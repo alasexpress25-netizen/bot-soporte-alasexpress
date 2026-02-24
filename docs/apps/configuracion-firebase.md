@@ -172,7 +172,7 @@ No para el plan gratuito. Solo si querés habilitar el plan de pago (Blaze) nece
 
 ### Mi configuración quedó pendiente hace más de 48 hs
 Contactanos urgente:
-- **Email**: alasexpress25@gmail.com
+- **Email**: Alas Tecno25@gmail.com
 - **WhatsApp**: +54 9 11 3465-9651
 
 ---
@@ -180,8 +180,8 @@ Contactanos urgente:
 ## 📞 ¿Necesitás ayuda?
 
 Si tenés dudas sobre la configuración de Firebase:
-- **Email**: alasexpress25@gmail.com
+- **Email**: Alas Tecno25@gmail.com
 - **WhatsApp**: +54 9 11 3465-9651
-- **Web**: https://alasexpressweb.com
+- **Web**: https://Alas Tecnoweb.com
 
 **Recomendación**: Si no tenés experiencia técnica, elegí la **Opción 1** (nosotros lo configuramos). Es más rápido y evitás errores.

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Soporte & Ventas - AlasExpress</title>
+    <title>Soporte & Ventas - Alas Tecno</title>
     <script src="/socket.io/socket.io.js"></script>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -43,7 +43,7 @@
 <body>
     <div class="chat-container">
         <div class="chat-header">
-            <h1 id="headerTitle">Soporte AlasExpress</h1>
+            <h1 id="headerTitle">Soporte Alas Tecno</h1>
             <p id="headerSubtitle">Estamos para ayudarte</p>
         </div>
         <div id="welcomeScreen" class="welcome-screen">
@@ -83,9 +83,9 @@
         if (!['es', 'en', 'pt'].includes(currentLanguage)) currentLanguage = 'es';
 
         const translations = {
-            es: { title: "AlasExpress", sub: "Ventas & Soporte", welcome: "👋 ¡Hola!", askName: "¿Cómo te llamás?", start: "Comenzar", placeholder: "Escribí tu mensaje...", formTitle: "📋 ¡Dejanos tus datos!", formBtn: "Enviar 🚀", autoMsg: "Quiero más información sobre el Bot de Turnos para mi negocio.", interestedName: "Cliente Interesado" },
-            en: { title: "AlasExpress", sub: "Sales & Support", welcome: "👋 Hello!", askName: "What's your name?", start: "Start", placeholder: "Type here...", formTitle: "📋 Leave your info!", formBtn: "Send 🚀", autoMsg: "I want more information about the Appointment Bot for my business.", interestedName: "Interested Client" },
-            pt: { title: "AlasExpress", sub: "Vendas & Suporte", welcome: "👋 Olá!", askName: "Qual é o seu nome?", start: "Começar", placeholder: "Digite aqui...", formTitle: "📋 Deixe seus datos!", formBtn: "Enviar 🚀", autoMsg: "Quero mais informações sobre o Bot de Agendamento para o meu negócio.", interestedName: "Cliente Interessado" }
+            es: { title: "Alas Tecno", sub: "Ventas & Soporte", welcome: "👋 ¡Hola!", askName: "¿Cómo te llamás?", start: "Comenzar", placeholder: "Escribí tu mensaje...", formTitle: "📋 ¡Dejanos tus datos!", formBtn: "Enviar 🚀", autoMsg: "Quiero más información sobre el Bot de Turnos para mi negocio.", interestedName: "Cliente Interesado" },
+            en: { title: "Alas Tecno", sub: "Sales & Support", welcome: "👋 Hello!", askName: "What's your name?", start: "Start", placeholder: "Type here...", formTitle: "📋 Leave your info!", formBtn: "Send 🚀", autoMsg: "I want more information about the Appointment Bot for my business.", interestedName: "Interested Client" },
+            pt: { title: "Alas Tecno", sub: "Vendas & Suporte", welcome: "👋 Olá!", askName: "Qual é o seu nome?", start: "Começar", placeholder: "Digite aqui...", formTitle: "📋 Deixe seus datos!", formBtn: "Enviar 🚀", autoMsg: "Quero mais informações sobre o Bot de Agendamento para o meu negócio.", interestedName: "Cliente Interessado" }
         };
 
         function applyLang() {

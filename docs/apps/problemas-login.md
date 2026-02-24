@@ -111,9 +111,9 @@ Esto significa que no existe una cuenta con ese email:
 ## 📞 Contacto de Soporte
 
 Si ninguna solución funcionó:
-- **Email**: alasexpress25@gmail.com
+- **Email**: Alas Tecno25@gmail.com
 - **WhatsApp**: +54 9 11 3465-9651
-- **Web**: https://alasexpressweb.com
+- **Web**: https://Alas Tecnoweb.com
 
 **Incluí en tu mensaje:**
 - Email con el que intentás loguearte

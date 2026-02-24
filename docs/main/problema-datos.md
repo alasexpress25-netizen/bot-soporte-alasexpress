@@ -26,7 +26,7 @@ datos, información, info, lee, leer, carga, cargar, muestra, mostrar, vacío, v
 3. Volvé a iniciar sesión con tus datos
 
 ### Paso 4: Limpiá la caché (Android)
-1. Configuración → Aplicaciones → AlasExpress
+1. Configuración → Aplicaciones → Alas Tecno
 2. Almacenamiento → Borrar caché
 3. Volvé a abrir la app
 

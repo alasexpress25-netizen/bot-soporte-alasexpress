@@ -1,8 +1,8 @@
 "use strict";
 /**
- * Configuración de Firebase Admin para AlasExpress
+ * Configuración de Firebase Admin para Alas Tecno
  *
- * SEGURIDAD: Este bot SOLO funciona con el proyecto alasexpresspro
+ * SEGURIDAD: Este bot SOLO funciona con el proyecto Alas Tecnopro
  * No se puede usar con otros proyectos de Firebase
  */
 var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
@@ -44,8 +44,8 @@ const admin = __importStar(require("firebase-admin"));
 exports.admin = admin;
 const path = __importStar(require("path"));
 const fs = __importStar(require("fs"));
-// Proyecto permitido - SOLO alasexpresspro puede usar este bot
-const ALLOWED_PROJECT_ID = 'alasexpresspro';
+// Proyecto permitido - SOLO Alas Tecnopro puede usar este bot
+const ALLOWED_PROJECT_ID = 'Alas Tecnopro';
 let db;
 function initializeFirebase() {
     if (admin.apps.length > 0) {
@@ -77,13 +77,13 @@ function initializeFirebase() {
             process.exit(1);
         }
     }
-    // 🔒 VALIDACIÓN DE SEGURIDAD: Solo permitir proyecto alasexpresspro
+    // 🔒 VALIDACIÓN DE SEGURIDAD: Solo permitir proyecto Alas Tecnopro
     if (serviceAccount.project_id !== ALLOWED_PROJECT_ID) {
         console.error('');
         console.error('╔════════════════════════════════════════════════════════════╗');
         console.error('║  ❌ ERROR DE SEGURIDAD                                     ║');
         console.error('║                                                            ║');
-        console.error('║  Este bot es exclusivo para AlasExpress.                   ║');
+        console.error('║  Este bot es exclusivo para Alas Tecno.                   ║');
         console.error('║  No se puede usar con otros proyectos de Firebase.         ║');
         console.error('║                                                            ║');
         console.error(`║  Proyecto detectado: ${serviceAccount.project_id.padEnd(35)}║`);

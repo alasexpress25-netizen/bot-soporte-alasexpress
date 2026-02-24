@@ -62,9 +62,9 @@ Podés cancelar cuando quieras, sin penalidad. Tus datos te los damos para que l
 
 ### 📞 Contacto
 
-- **Email**: alasexpress25@gmail.com
+- **Email**: Alas Tecno25@gmail.com
 - **WhatsApp**: +54 9 11 3465-9651
-- **Web**: https://alasexpressweb.com
+- **Web**: https://Alas Tecnoweb.com
 
 ---
 
