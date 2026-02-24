@@ -15,8 +15,8 @@
     // NUEVO: Permite ajustar la distancia desde el fondo (por defecto 90px para no tapar WhatsApp)
     const BOTTOM_SPACING = SCRIPT?.dataset.bottom || '90px';
 
-    if (window.__Alas TecnoChatLoaded) return;
-    window.__Alas TecnoChatLoaded = true;
+    if (window.__AlasTecnoChatLoaded) return;
+    window.__AlasTecnoChatLoaded = true;
 
     const styles = `
         #alas-chat-widget {
