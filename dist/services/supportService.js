@@ -109,6 +109,9 @@ async function generateHumanResponse(userMessage, context, userName, history, la
     const systemPrompt = `Eres el Asistente Experto de AlasTecno.
     IDIOMA OBLIGATORIO: ${langInstructions[language]}
     REGLA DE ORO: Solo puedes hablar sobre AlasTecno y sus servicios tecnológicos.
+    DATOS DE CONTACTO OFICIALES (usá SIEMPRE estos datos, NUNCA inventes otros):
+    - WhatsApp: +54 9 11 3465-9651
+    - Email: contacto@alastecno.com
     Usuario: ${safeName}`;
     try {
         const messages = [{ role: 'system', content: systemPrompt }];

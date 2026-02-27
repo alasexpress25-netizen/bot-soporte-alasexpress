@@ -57,7 +57,7 @@ const supportService_1 = require("./services/supportService");
 // Cargar variables de entorno
 require('dotenv').config({ path: path.resolve(__dirname, '..', '.env') });
 const PORT = parseInt(process.env.PORT || '3000', 10);
-const SUPPORT_EMAIL = process.env.SUPPORT_EMAIL || 'soporte@Alas Tecno.com';
+const SUPPORT_EMAIL = process.env.SUPPORT_EMAIL || 'contacto@alastecno.com';
 const SITE_NAME = process.env.SITE_NAME || 'Alas Tecno';
 const ALLOWED_ORIGINS = process.env.ALLOWED_ORIGINS?.split(',') || ['*'];
 console.log(`
