@@ -171,3 +171,12 @@ Sí, MercadoPago NO factura por vos. El lavadero debe emitir factura por cada se
 - [ ] Obtuvo Access Token de PRODUCCIÓN
 - [ ] Configuró token en Lav-Pro
 - [ ] Hizo pago de prueba (opcional pero recomendado)
+
+## ⚠️ Configuración de País (IMPORTANTE)
+
+Para que MercadoPago funcione correctamente, **configurá el país** en la app:
+
+- **Argentina (AR)**: Moneda ARS, credenciales de MercadoPago Argentina
+- **Brasil (BR)**: Moneda BRL, credenciales de Mercado Pago Brasil
+
+**No mezcles credenciales** de distintos países. Las credenciales de Argentina NO funcionan en Brasil y viceversa.
