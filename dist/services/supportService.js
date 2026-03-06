@@ -116,7 +116,17 @@ function searchRelevantContext(query) {
                 matches.push({ doc, score: 1 });
         }
     }
-    return matches.sort((a, b) => b.score - a.score).slice(0, 5).map(m => `[${m.doc.category}] ${m.doc.title}:\n${m.doc.content}`).join('\n\n---\n\n');
+    const MAX_DOC_LENGTH = 1500;
+    const MAX_TOTAL_LENGTH = 6000;
+    const sorted = matches.sort((a, b) => b.score - a.score).slice(0, 5);
+    let result = '';
+    for (const m of sorted) {
+        const docText = `[${m.doc.category}] ${m.doc.title}:\n${m.doc.content.substring(0, MAX_DOC_LENGTH)}`;
+        if (result.length + docText.length > MAX_TOTAL_LENGTH)
+            break;
+        result += (result.length > 0 ? '\n\n---\n\n' : '') + docText;
+    }
+    return result;
 }
 async function generateHumanResponse(userMessage, context, userName, history, language) {
     if (!groq)
@@ -152,6 +162,7 @@ async function generateHumanResponse(userMessage, context, userName, history, la
         return completion.choices[0].message.content || "Sin respuesta.";
     }
     catch (error) {
+        console.error('[AI Error]', error?.message || error, error?.status || '', error?.error?.message || '');
         return `Ups, tuve un problema técnico. ¿Podés intentar de nuevo?`;
     }
 }
