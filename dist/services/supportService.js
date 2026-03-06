@@ -63,11 +63,12 @@ function loadHelpDocuments() {
     if (!fs.existsSync(docsPath))
         return;
     helpDocuments.clear();
-    const subdirs = ['main', 'apps', 'servicios'];
+    // Scan ALL subdirectories dynamically instead of a hardcoded list
+    const subdirs = fs.readdirSync(docsPath, { withFileTypes: true })
+        .filter(d => d.isDirectory())
+        .map(d => d.name);
     subdirs.forEach(dir => {
         const fullPath = path.join(docsPath, dir);
-        if (!fs.existsSync(fullPath))
-            return;
         fs.readdirSync(fullPath).filter(f => f.endsWith('.md')).forEach(file => {
             const content = fs.readFileSync(path.join(fullPath, file), 'utf-8');
             const title = (content.match(/^#\s+(.+)$/m) || [null, file])[1] || file;
@@ -79,22 +80,43 @@ function loadHelpDocuments() {
             });
         });
     });
+    console.log(`[Docs] Cargados ${helpDocuments.size} documentos de ${subdirs.length} carpetas: ${subdirs.join(', ')}`);
 }
 function searchRelevantContext(query) {
-    const words = query.toLowerCase().split(/\s+/).filter(w => w.length > 3);
+    const words = query.toLowerCase().split(/\s+/).filter(w => w.length > 2);
+    if (words.length === 0)
+        return '';
     const matches = [];
     for (const [key, doc] of helpDocuments) {
         let score = 0;
+        const contentLower = doc.content.toLowerCase();
+        const titleLower = doc.title.toLowerCase();
+        const categoryLower = doc.category.toLowerCase();
         words.forEach(w => {
-            if (doc.title.toLowerCase().includes(w))
+            if (titleLower.includes(w))
                 score += 10;
-            if (doc.content.toLowerCase().includes(w))
+            if (categoryLower.includes(w))
+                score += 5;
+            doc.keywords.forEach(kw => {
+                if (kw === w)
+                    score += 3;
+                else if (kw.includes(w) || w.includes(kw))
+                    score += 1;
+            });
+            if (contentLower.includes(w))
                 score += 2;
         });
         if (score > 0)
             matches.push({ doc, score });
     }
-    return matches.sort((a, b) => b.score - a.score).slice(0, 3).map(m => `DOC: ${m.doc.title}\nCONTENIDO: ${m.doc.content}`).join('\n\n---\n\n');
+    // Always include main docs with low priority for general context
+    if (matches.length === 0) {
+        for (const [key, doc] of helpDocuments) {
+            if (doc.category === 'main')
+                matches.push({ doc, score: 1 });
+        }
+    }
+    return matches.sort((a, b) => b.score - a.score).slice(0, 5).map(m => `[${m.doc.category}] ${m.doc.title}:\n${m.doc.content}`).join('\n\n---\n\n');
 }
 async function generateHumanResponse(userMessage, context, userName, history, language) {
     if (!groq)
@@ -106,13 +128,17 @@ async function generateHumanResponse(userMessage, context, userName, history, la
         en: 'Responde in ENGLISH.',
         pt: 'Responda em PORTUGUÊS (do Brasil).'
     };
+    const docsSection = context.length > 0
+        ? `\n\nDOCUMENTACIÓN INTERNA (basá tus respuestas en esta información, NO inventes datos):\n${context}`
+        : '';
     const systemPrompt = `Eres el Asistente Experto de AlasTecno.
     IDIOMA OBLIGATORIO: ${langInstructions[language]}
     REGLA DE ORO: Solo puedes hablar sobre AlasTecno y sus servicios tecnológicos.
+    INSTRUCCIÓN CRÍTICA: Si hay documentación interna disponible, usá ESA información para responder. NO inventes información que no esté en los documentos.
     DATOS DE CONTACTO OFICIALES (usá SIEMPRE estos datos, NUNCA inventes otros):
     - WhatsApp: +54 9 11 3465-9651
     - Email: contacto@alastecno.com
-    Usuario: ${safeName}`;
+    Usuario: ${safeName}${docsSection}`;
     try {
         const messages = [{ role: 'system', content: systemPrompt }];
         history.slice(-4).forEach(h => messages.push({ role: h.role, content: h.content }));
@@ -121,7 +147,7 @@ async function generateHumanResponse(userMessage, context, userName, history, la
             messages,
             model: MODEL_SMART,
             temperature: 0.5,
-            max_tokens: 400
+            max_tokens: 800
         });
         return completion.choices[0].message.content || "Sin respuesta.";
     }
@@ -129,11 +155,53 @@ async function generateHumanResponse(userMessage, context, userName, history, la
         return `Ups, tuve un problema técnico. ¿Podés intentar de nuevo?`;
     }
 }
+// Keywords that indicate the message is related to Alas Tecno / its apps / support
+const topicKeywords = [
+    // Brand & apps
+    'alas', 'tecno', 'alastecno', 'express', 'delivery', 'resto', 'service', 'lav', 'car', 'lavcar',
+    // Support topics
+    'app', 'aplicacion', 'aplicación', 'soporte', 'ayuda', 'help', 'support', 'problema', 'error', 'falla', 'fallo', 'bug',
+    'no funciona', 'no carga', 'no anda', 'no abre', 'se cierra', 'se traba', 'lento',
+    'login', 'sesion', 'sesión', 'contraseña', 'password', 'cuenta', 'registro', 'registrar',
+    'pago', 'cobro', 'mercadopago', 'factura', 'suscripcion', 'suscripción', 'plan',
+    'envio', 'envío', 'pedido', 'orden', 'seguimiento', 'tracking', 'repartidor', 'conductor',
+    'notificacion', 'notificación', 'push', 'onesignal',
+    'mapa', 'mapbox', 'ubicacion', 'ubicación', 'gps', 'dirección', 'direccion',
+    'servidor', 'server', 'api', 'firebase', 'supabase', 'railway', 'deploy', 'hosting',
+    'menu', 'menú', 'cocina', 'restaurante', 'turno', 'reserva', 'agenda',
+    'vehiculo', 'vehículo', 'lavado', 'servicio',
+    // Commercial
+    'precio', 'costo', 'comprar', 'contratar', 'quiero', 'vender', 'demo', 'cotizacion', 'cotización',
+    'bot', 'chatbot', 'automatizar', 'web', 'página', 'pagina', 'sitio',
+    // General greetings (allow these through)
+    'hola', 'buenas', 'buen dia', 'buenos dias', 'buenas tardes', 'buenas noches',
+    'hello', 'hi', 'hey', 'olá', 'oi', 'gracias', 'thanks', 'obrigado',
+    'chau', 'adios', 'adiós', 'bye', 'menu', 'temas', 'docs', 'documentos', 'documentacion', 'documentación',
+    'info', 'información', 'informacion', 'contacto', 'whatsapp', 'email', 'correo'
+];
+function isOnTopic(message) {
+    const lower = message.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    // Short messages (greetings, single words) — let them through
+    if (lower.split(/\s+/).length <= 3)
+        return true;
+    // Check if any topic keyword appears in the message
+    return topicKeywords.some(kw => lower.includes(kw));
+}
+const offTopicResponses = {
+    es: '¡Hola! 😊 Solo puedo ayudarte con temas relacionados a **Alas Tecno**, nuestras aplicaciones y servicios. Si tenés alguna consulta sobre nuestros productos, ¡preguntame con confianza!',
+    en: "Hi! 😊 I can only help you with topics related to **Alas Tecno**, our apps and services. If you have any questions about our products, feel free to ask!",
+    pt: "Oi! 😊 Só posso ajudar com temas relacionados ao **Alas Tecno**, nossos aplicativos e serviços. Se você tiver dúvidas sobre nossos produtos, pode perguntar!"
+};
 async function handleSupportMessage(userMessage, userName, category, supportEmail, sessionLanguage, sessionId) {
     const stateKey = sessionId || 'default';
     let state = conversationStates.get(stateKey) || { language: (sessionLanguage || 'es'), history: [] };
     if (sessionLanguage && ['es', 'en', 'pt'].includes(sessionLanguage)) {
         state.language = sessionLanguage;
+    }
+    // Filter off-topic messages WITHOUT consuming an API request
+    if (!isOnTopic(userMessage)) {
+        const offTopicMsg = offTopicResponses[state.language];
+        return { found: false, message: offTopicMsg, needsHumanSupport: false, category: 'off_topic', isLead: false };
     }
     const context = searchRelevantContext(userMessage);
     const response = await generateHumanResponse(userMessage, context, userName, state.history, state.language);
