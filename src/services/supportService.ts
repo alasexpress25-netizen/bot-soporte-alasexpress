@@ -60,15 +60,23 @@ function loadHelpDocuments(): void {
     });
     console.log(`[Docs] Cargados ${helpDocuments.size} documentos de ${subdirs.length} carpetas: ${subdirs.join(', ')}`);
     availableApps = subdirs.filter(d => d.toLowerCase() !== 'main');
+    availableApps.unshift('Alas Tecno (General)');
 }
+
+const GENERAL_OPTION = 'Alas Tecno (General)';
 
 function searchRelevantContext(query: string, selectedApp?: string): string {
     const words = query.toLowerCase().split(/\s+/).filter(w => w.length > 2);
     if (words.length === 0) return '';
     const matches: { doc: HelpDocument; score: number }[] = [];
     for (const [key, doc] of helpDocuments) {
-        // Only search in 'main' + selected app
-        if (selectedApp && doc.category !== 'main' && doc.category !== selectedApp) continue;
+        // If 'General' selected, only search main/
+        if (selectedApp === GENERAL_OPTION) {
+            if (doc.category !== 'main') continue;
+        } else if (selectedApp) {
+            // Only search in 'main' + selected app
+            if (doc.category !== 'main' && doc.category !== selectedApp) continue;
+        }
         let score = 0;
         const contentLower = doc.content.toLowerCase();
         const titleLower = doc.title.toLowerCase();
@@ -195,17 +203,22 @@ const offTopicResponses: Record<SupportedLanguage, string> = {
 // Try to detect which app the user is selecting from their message
 function detectAppSelection(message: string): string | null {
     const lower = message.toLowerCase().trim();
-    for (const app of availableApps) {
-        const appLower = app.toLowerCase();
-        // Match full name, or individual words of the app name
-        if (lower.includes(appLower)) return app;
-        const appWords = appLower.split(/\s+/);
-        if (appWords.some(w => w.length > 2 && lower.includes(w))) return app;
+    // Match 'general', 'web', 'pagina' → Alas Tecno (General)
+    if (/^(general|web|p[aá]gina|sitio|alastecno|alas tecno)$/i.test(lower.trim())) {
+        return GENERAL_OPTION;
     }
     // Match by number (1, 2, 3...)
     const num = parseInt(lower);
     if (!isNaN(num) && num >= 1 && num <= availableApps.length) {
         return availableApps[num - 1];
+    }
+    // Match app names (skip the General option for text matching since it's handled above)
+    for (const app of availableApps) {
+        if (app === GENERAL_OPTION) continue;
+        const appLower = app.toLowerCase();
+        if (lower.includes(appLower)) return app;
+        const appWords = appLower.split(/\s+/);
+        if (appWords.some(w => w.length > 2 && lower.includes(w))) return app;
     }
     return null;
 }
