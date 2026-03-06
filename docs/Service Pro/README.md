@@ -1,4 +1,4 @@
-# ServicePro
+# ServicePro Max
 
 Plataforma SaaS multi-tenant de gestión de turnos y servicios profesionales.  
 Extraída y modernizada desde AlasExpressPro (Blazor Server → React + Supabase).
@@ -16,7 +16,7 @@ Extraída y modernizada desde AlasExpressPro (Blazor Server → React + Supabase
 ## Estructura
 
 ```
-ServicePro/
+ServicePro Max/
 ├── src/                    # Frontend React
 │   ├── components/         # Componentes (Login, AdminPanel, ProfessionalPanel, ClientBooking)
 │   ├── components/admin/   # Sub-paneles admin (Services, Professionals, Appointments, etc.)
@@ -44,7 +44,7 @@ ServicePro/
 ### 2. Frontend
 
 ```bash
-cd ServicePro
+cd ServicePro Max
 cp .env.example .env
 # Editar .env con tus credenciales Supabase
 npm install
@@ -56,7 +56,7 @@ Abre `http://localhost:5173`
 ### 3. Backend
 
 ```bash
-cd ServicePro/chat-platform
+cd ServicePro Max/chat-platform
 cp .env.example .env
 # Editar .env con credenciales Supabase + service_role key
 npm install
@@ -85,13 +85,13 @@ Corre en `http://localhost:3001`
 ### Frontend (Nixpacks)
 
 1. Railway → New Project → Deploy from GitHub repo
-2. Root directory: `ServicePro/`
+2. Root directory: `ServicePro Max/`
 3. Variables de entorno: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_API_URL`
 
 ### Backend (Docker)
 
 1. Railway → New Service → Deploy from GitHub repo
-2. Root directory: `ServicePro/chat-platform/`
+2. Root directory: `ServicePro Max/chat-platform/`
 3. Variables de entorno: ver `chat-platform/.env.example`
 
 ## Internacionalización

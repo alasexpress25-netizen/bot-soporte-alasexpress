@@ -1,4 +1,4 @@
-# ServicePro - Project Memory
+# ServicePro Max - Project Memory
 # ============================
 # This file serves as persistent memory for AI assistants working on this project.
 # Update this file whenever significant changes are made.
@@ -6,7 +6,7 @@
 
 ## Project Overview
 
-ServicePro is a **multi-tenant SaaS** for professional appointment/booking management.
+ServicePro Max is a **multi-tenant SaaS** for professional appointment/booking management.
 Extracted from AlasExpressPro (Blazor Server) and rebuilt with a modern React stack.
 
 **Target users:** Medical offices, clinics, salons, spas, gyms, any service business.
@@ -23,7 +23,7 @@ This is NOT an admin-heavy app. The philosophy is:
 ## Architecture
 
 ```
-ServiceProWeb/
+ServicePro MaxWeb/
 ├── src/                      # React 18 + Vite 5 frontend
 │   ├── main.jsx              # Entry: BrowserRouter > SettingsProvider > AuthProvider > App
 │   ├── App.jsx               # Routes: /login, /admin/*, /pro/:accessCode?, /book/:slug
@@ -92,26 +92,38 @@ ServiceProWeb/
    - Selects: service → professional → date → time → enters name/phone → done
    - NO login, NO registration, NO account
 
-## Supabase Configuration (LIVE)
+## Supabase Configuration (LIVE) — ServicePro MAX (Base independiente)
 
-- **Project:** ServicePro (Production)
-- **Org:** ventasfedeallan@gmail.com's Org (FREE plan)
-- **URL:** `https://otqhnhcmwkxnyxmgwdav.supabase.co`
-- **Anon Key:** `eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im90cWhuaGNtd2t4bnl4bWd3ZGF2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzA4NTMyNzEsImV4cCI6MjA4NjQyOTI3MX0.aobiE1GsnASCqoxmYHV4wbrMJ6JwoyIG7b5nE5pgyKE`
-- **Region:** us-east-2 (AWS)
-- **Connection string:** `postgresql://postgres.otqhnhcmwkxnyxmgwdav:...@aws-1-us-east-2.pooler.supabase.com:6543/postgres`
+- **Project:** ServicePro Max (Production) — Base de datos propia
+- **URL:** `https://wpkynesziucgaynqxebj.supabase.co`
+- **Anon Key:** Se lee del archivo `.env` (NUNCA hardcodear en código)
+- **Service Role Key:** Solo en backend `.env` (NUNCA exponer en frontend)
 
-### .env file (frontend — ServiceProWeb/.env)
+### Seguridad
+- **RLS habilitado** en todas las tablas (ver `database/migration_rls_security.sql`)
+- **Anon key** es pública por diseño de Supabase, pero con RLS no puede: eliminar datos, modificar negocios, acceder a AFIP/suscripciones
+- **Service role key** SOLO en backend/servidor, NUNCA en frontend ni hardcodeada
+- **`.env` en .gitignore** para evitar exponer credenciales en el repositorio
+
+### .env file (frontend — .env)
 ```
-VITE_SUPABASE_URL=https://otqhnhcmwkxnyxmgwdav.supabase.co
-VITE_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im90cWhuaGNtd2t4bnl4bWd3ZGF2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzA4NTMyNzEsImV4cCI6MjA4NjQyOTI3MX0.aobiE1GsnASCqoxmYHV4wbrMJ6JwoyIG7b5nE5pgyKE
+VITE_SUPABASE_URL=https://wpkynesziucgaynqxebj.supabase.co
+VITE_SUPABASE_ANON_KEY=<anon key del proyecto>
 ```
 
-### Backend .env (ServiceProWeb/backend/.env) — NOT YET CREATED
+### Backend .env (backend/.env)
 ```
-SUPABASE_URL=https://otqhnhcmwkxnyxmgwdav.supabase.co
-SUPABASE_SERVICE_ROLE_KEY=<get from Supabase dashboard → Settings → API → service_role>
+SUPABASE_URL=https://wpkynesziucgaynqxebj.supabase.co
+SUPABASE_SERVICE_ROLE_KEY=<obtener de Supabase dashboard → Settings → API → service_role>
+SUPABASE_ANON_KEY=<anon key del proyecto>
 PORT=3001
+```
+
+### Bot .env (Bot-text-ServicePro/.env)
+```
+SUPABASE_URL=https://wpkynesziucgaynqxebj.supabase.co
+SUPABASE_SERVICE_KEY=<obtener de Supabase dashboard → Settings → API → service_role>
+PORT=3000
 ```
 
 ## Database Schema (Supabase PostgreSQL) — LIVE
@@ -143,6 +155,8 @@ PORT=3001
 
 ### Triggers (auto-execute)
 - `create_default_hours_on_business` — When a business is created, auto-inserts Mon-Sat business hours (9-18, Sat 9-13, Sun off)
+  - **IMPORTANT**: Function must use `SECURITY DEFINER` to bypass RLS policies when inserting business_hours
+  - Fixed 2026-02-18: Added `SECURITY DEFINER` to allow trigger to work with RLS enabled
 - `auto_access_code_on_professional` — When a professional is inserted with NULL access_code, generates `PRO-XXXX`
 - `set_updated_at_*` — Auto-updates `updated_at` on UPDATE for businesses, services, professionals, clients, service_orders, appointments
 
@@ -236,7 +250,7 @@ The bot can:
 - Help clients book appointments via chat
 - Send appointment reminders
 - Store data in the same `appointments` and `clients` tables
-The bot is a **separate** Node.js project in the parent folder — NOT part of ServiceProWeb.
+The bot is a **separate** Node.js project in the parent folder — NOT part of ServicePro MaxWeb.
 
 ### Parent Repo Structure
 ```
@@ -252,7 +266,7 @@ Bot-Web-Service-Pro/           # Parent repo (WhatsApp bot + shared infra)
 ├── public/                    # Bot web assets (banner-preview, chat, download, publicidad, widget)
 ├── firebase-credentials/      # Firebase JSON credentials
 ├── scripts/migrate-salon.ts   # Migration script
-├── ServiceProWeb/             # ← THIS PROJECT (React SaaS app)
+├── ServicePro MaxWeb/             # ← THIS PROJECT (React SaaS app)
 ├── Dockerfile, package.json   # Bot deployment
 └── railway.toml               # Bot Railway config
 ```
@@ -287,14 +301,14 @@ Available in `src/components/ui/`:
 
 ```bash
 # Frontend
-cd ServiceProWeb
+cd ServicePro MaxWeb
 npm install
 npm run dev          # http://localhost:5173
 npm run build        # Production build
 npm run preview      # Preview production build
 
 # Backend (optional)
-cd ServiceProWeb/backend
+cd ServicePro MaxWeb/backend
 npm install
 npm run dev          # http://localhost:3001
 
@@ -346,6 +360,28 @@ npm run dev          # http://localhost:3001
 - [x] Created .env with VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY
 - [x] Confirmed customSupabaseClient.js reads env vars correctly
 - [x] Updated MEMORY.md and copilot-instructions.md with full project documentation
+
+## Issues Fixed
+
+### 2026-02-18: Business hours not auto-creating on new business
+**Problem**: When creating a new business, the default business_hours (Mon-Sun schedule) were not being inserted automatically, leaving the schedule empty.
+
+**Root Cause**: The `create_default_hours()` trigger function was being blocked by RLS policies. The function tried to INSERT into `business_hours`, but RLS policy required `auth_owns_business(business_id)` which failed in trigger context.
+
+**Solution**: 
+- Added `SECURITY DEFINER` to the `create_default_hours()` function
+- Added `SET search_path = public` for security
+- Updated migration.sql with the fix
+- Created database/fix_business_hours_trigger.sql for existing deployments
+- Created database/add_default_hours_existing_businesses.sql to backfill existing businesses
+- Created database/verify_trigger_status.sql to verify the fix
+
+**Files affected**:
+- `database/migration.sql` - Updated trigger function
+- `database/fix_business_hours_trigger.sql` - Hot-fix script for production
+- `database/add_default_hours_existing_businesses.sql` - Backfill script
+- `database/verify_trigger_status.sql` - Verification script
+- `database/FIX_HORARIOS_README.md` - Full documentation
 
 ## Pending / Future Work
 
