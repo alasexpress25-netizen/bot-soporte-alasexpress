@@ -8,71 +8,56 @@ país, pais, configurar, configuración, mercadopago, suscripción, suscripcion,
 Para que **MercadoPago** y las **suscripciones** funcionen correctamente, es fundamental que la app tenga configurado el país correcto. Esto afecta:
 
 - La **moneda** que se usa (ARS para Argentina, BRL para Brasil)
-- Las **credenciales de MercadoPago** (cada país tiene sus propias claves)
 - Los **métodos de pago** disponibles
-- Los **precios** y formatos de las suscripciones
+- Los **precios** de las suscripciones
 
 ## Países soportados
 
-| País | Código | Moneda | MercadoPago |
-|------|--------|--------|-------------|
-| Argentina | AR | ARS (Pesos argentinos) | ✅ Soportado |
-| Brasil | BR | BRL (Reales) | ✅ Soportado |
+| País | Código | Moneda |
+|------|--------|--------|
+| Argentina | AR | ARS (Pesos argentinos) |
+| Brasil | BR | BRL (Reales) |
 
 ## Cómo configurar el país
 
-### Paso 1: Accedé a la configuración de la app
 1. Abrí la app
 2. Andá a **Configuración** o **Ajustes**
 3. Buscá la opción **"País"** o **"Región"**
+4. Seleccioná tu país (Argentina o Brasil)
 
-### Paso 2: Seleccioná tu país
-- Elegí **Argentina** si operás en Argentina
-- Elegí **Brasil** si operás en Brasil
+## ¿Cómo funciona el pago con MercadoPago?
 
-### Paso 3: Verificá las credenciales de MercadoPago
-Cada país requiere sus propias credenciales de MercadoPago:
+El pago es **automático** desde la app:
 
-#### Para Argentina (AR):
-- Usá las credenciales de tu cuenta MercadoPago **Argentina**
-- La moneda será **ARS** (Pesos argentinos)
-- URL: https://www.mercadopago.com.ar
+1. Tocás **"Suscribirme"** o **"Pagar"** en la app
+2. Se abre MercadoPago con el monto correspondiente
+3. Iniciás sesión en MercadoPago y elegís cómo pagar
+4. Confirmás el pago
+5. La app recibe la confirmación y **activa todo automáticamente**
 
-#### Para Brasil (BR):
-- Usá las credenciales de tu cuenta MercadoPago **Brasil** (Mercado Pago)
-- La moneda será **BRL** (Reales brasileños)
-- URL: https://www.mercadopago.com.br
-
-### Paso 4: Verificá que funcione
-1. Hacé un pago de prueba
-2. Verificá que la moneda sea la correcta
-3. Confirmá que el cobro se refleje en tu cuenta de MercadoPago
+**No necesitás configurar nada técnico.** No necesitás credenciales, tokens ni acceder a ningún panel de desarrolladores. Todo se hace desde la app.
 
 ## Problemas comunes
 
 ### "El pago no se procesa"
-- Verificá que el país configurado en la app coincida con tu cuenta de MercadoPago
-- Si tu cuenta de MP es de Argentina, el país debe ser **AR**
+- Verificá que el país configurado en la app sea el correcto
+- Verificá tu conexión a internet
+- Probá con otra tarjeta o método de pago
 
 ### "Me cobra en otra moneda"
 - El país está mal configurado
-- Cambiá el país y volvé a intentar el pago
+- Cambiá el país en Configuración y volvé a intentar
 
 ### "Las suscripciones no funcionan"
-- Las suscripciones de MercadoPago dependen del país
-- Asegurate de que el país esté configurado **antes** de crear suscripciones
-- Si cambiás de país, las suscripciones existentes pueden necesitar recrearse
+- Asegurate de que el país esté configurado **antes** de suscribirte
+- Si cambiaste de país después de pagar, contactanos
 
-### "No aparecen métodos de pago"
-- Verificá que las credenciales de MercadoPago sean del país correcto
-- Las credenciales de Argentina NO funcionan en Brasil y viceversa
-
-## Importante
-- ⚠️ **No mezcles credenciales** de distintos países
-- ⚠️ Si cambiás de país, revisá que las suscripciones activas sigan funcionando
-- ⚠️ Cada país tiene su propio panel de MercadoPago para ver los cobros
+### "El pago fue rechazado"
+- Verificá que tu tarjeta tenga fondos o límite suficiente
+- Probá con otra tarjeta
+- Contactá a tu banco si sigue sin funcionar
 
 ## ¿Necesitás ayuda?
-Si tenés problemas configurando el país o MercadoPago, contactanos:
+Completá el formulario de contacto o escribinos:
 - WhatsApp: +54 9 11 3465-9651
 - Email: contacto@alastecno.com

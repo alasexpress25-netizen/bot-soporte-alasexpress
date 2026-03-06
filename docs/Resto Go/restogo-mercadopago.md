@@ -1,62 +1,74 @@
-# Cómo configurar MercadoPago en Resto Go
+# MercadoPago y Suscripción en Resto Go
 
 ## Palabras clave
-mercadopago, mercado pago, pago, cobrar, configurar, vincular, token, credenciales, cobros, tarjeta
+mercadopago, mercado pago, pago, suscripción, suscripcion, cobrar, tarjeta, rechazado, no pude pagar, problema pago, activar, cancelar
 
-## ¿Para qué sirve?
-MercadoPago te permite cobrar a tus clientes con tarjeta de crédito, débito o transferencia directamente desde Resto Go.
+## ¿Cómo funciona el pago en Resto Go?
 
-## Pasos para configurar
+Resto Go usa **MercadoPago** para gestionar los pagos y suscripciones. El proceso es **100% automático** desde la app:
 
-### Paso 1: Crear cuenta en MercadoPago
-1. Si no tenés cuenta, registrate en [mercadopago.com.ar](https://www.mercadopago.com.ar)
-2. Completá la verificación de identidad
-3. Asociá una cuenta bancaria para recibir el dinero
+1. Desde la app, tocás **"Suscribirme"** o **"Pagar"**
+2. Se abre la pantalla de MercadoPago con el monto correspondiente
+3. Iniciás sesión en MercadoPago y elegís tu método de pago
+4. Confirmás el pago
+5. MercadoPago devuelve la confirmación y **la app guarda los datos y activa tu suscripción automáticamente**
 
-### Paso 2: Obtener credenciales
-1. Ingresá a [mercadopago.com.ar/developers](https://www.mercadopago.com.ar/developers)
-2. Andá a **"Tus integraciones"** → **"Crear aplicación"**
-3. Nombre: "Resto Go" (o el nombre de tu local)
-4. Seleccioná **"Pagos online"**
-5. Copiá el **Access Token** de producción
+**No necesitás configurar nada técnico.** No necesitás credenciales, tokens ni entrar a ningún panel de desarrolladores. Todo se hace desde la app.
 
-### Paso 3: Configurar en Resto Go
-1. Ingresá como **Administrador** en Resto Go
-2. Andá a **Configuración** → **Pagos**
-3. Activá la opción **MercadoPago**
-4. Pegá tu **Access Token**
-5. Guardá los cambios
+## Cómo suscribirte
 
-### Paso 4: Verificar
-1. Hacé un pedido de prueba
-2. Seleccioná pagar con MercadoPago
-3. Verificá que el cobro aparezca en tu cuenta de MercadoPago
+1. Abrí **Resto Go**
+2. Andá a **Configuración** → **Suscripción**
+3. Tocá **"Suscribirme"**
+4. Se abre MercadoPago → iniciá sesión → elegí cómo pagar
+5. Confirmá el pago
+6. ¡Listo! Tu suscripción se activa sola
 
-## Problemas comunes
+## Configuración de País
+
+Antes de pagar, asegurate de tener el **país correcto** configurado en la app:
+
+- **Argentina**: Pagás en pesos argentinos (ARS)
+- **Brasil**: Pagás en reales (BRL)
+
+Si el país está mal configurado, el pago puede fallar o mostrarte la moneda incorrecta.
+
+Para configurar: **Configuración** → **País/Región** → Seleccioná tu país.
+
+## Problemas con el pago
 
 ### "El pago fue rechazado"
-- Verificá que el Access Token sea el de **producción** (no el de prueba)
-- Asegurate de tener la cuenta de MercadoPago verificada
+- Verificá que tu tarjeta tenga fondos o límite suficiente
+- Probá con otra tarjeta o método de pago
+- Verificá que la tarjeta no esté vencida
+- Contactá a tu banco para verificar si bloquearon la transacción
 
-### "No aparece la opción de MercadoPago"
-- Verificá que activaste MercadoPago en Configuración → Pagos
-- Cerrá sesión y volvé a entrar
+### "Pagué pero no se activó la suscripción"
+- Esperá unos minutos, a veces tarda en procesarse
+- Cerrá la app y volvé a abrirla
+- Verificá en tu email si te llegó el comprobante de MercadoPago
+- Si después de 30 minutos no se activa, contactanos con el comprobante
 
-### Comisiones
-MercadoPago cobra una comisión por cada transacción. Consultá las tarifas vigentes en mercadopago.com.ar
+### "Me cobró pero aparece como no suscripto"
+- Cerrá sesión y volvé a entrar en la app
+- Si sigue sin aparecer, contactanos con captura del cobro de MercadoPago y tu email de registro
 
-## ⚠️ Configuración de País (IMPORTANTE)
+### "Me cobró doble"
+- Contactanos inmediatamente con los comprobantes de ambos cobros
+- No intentes pagar de nuevo hasta que lo revisemos
 
-Para que MercadoPago y las suscripciones funcionen correctamente, **configurá el país** en la app:
+### "Quiero cancelar mi suscripción"
+1. Andá a **Configuración** → **Suscripción**
+2. Tocá **"Cancelar suscripción"**
+3. Seguís teniendo acceso hasta que termine el período pagado
 
-- **Argentina (AR)**: Moneda ARS, credenciales de MercadoPago Argentina
-- **Brasil (BR)**: Moneda BRL, credenciales de Mercado Pago Brasil
+### "No me deja pagar / no carga MercadoPago"
+- Verificá tu conexión a internet
+- Actualizá la app a la última versión
+- Verificá que el país esté bien configurado
+- Si sigue sin funcionar, contactanos
 
-**No mezcles credenciales** de distintos países. Las credenciales de Argentina NO funcionan en Brasil y viceversa.
-
-Si cambiás de país, las suscripciones activas pueden necesitar recrearse.
-
-## Contacto
-Si tenés problemas configurando MercadoPago, contactanos:
+## ¿Necesitás ayuda con tu pago?
+Completá el formulario de contacto o escribinos:
 - WhatsApp: +54 9 11 3465-9651
 - Email: contacto@alastecno.com
