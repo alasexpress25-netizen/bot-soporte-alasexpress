@@ -14,6 +14,7 @@ type SupportedLanguage = 'es' | 'en' | 'pt';
 interface ConversationState {
     language: SupportedLanguage;
     history: { role: 'user' | 'assistant'; content: string }[];
+    selectedApp?: string;
 }
 
 const conversationStates = new Map<string, ConversationState>();
@@ -26,6 +27,7 @@ interface HelpDocument {
 }
 
 let helpDocuments: Map<string, HelpDocument> = new Map();
+let availableApps: string[] = [];
 
 export function initializeAI(): void {
     const apiKey = process.env.GROQ_API_KEY;
@@ -57,13 +59,16 @@ function loadHelpDocuments(): void {
         });
     });
     console.log(`[Docs] Cargados ${helpDocuments.size} documentos de ${subdirs.length} carpetas: ${subdirs.join(', ')}`);
+    availableApps = subdirs.filter(d => d.toLowerCase() !== 'main');
 }
 
-function searchRelevantContext(query: string): string {
+function searchRelevantContext(query: string, selectedApp?: string): string {
     const words = query.toLowerCase().split(/\s+/).filter(w => w.length > 2);
     if (words.length === 0) return '';
     const matches: { doc: HelpDocument; score: number }[] = [];
     for (const [key, doc] of helpDocuments) {
+        // Only search in 'main' + selected app
+        if (selectedApp && doc.category !== 'main' && doc.category !== selectedApp) continue;
         let score = 0;
         const contentLower = doc.content.toLowerCase();
         const titleLower = doc.title.toLowerCase();
@@ -187,6 +192,34 @@ const offTopicResponses: Record<SupportedLanguage, string> = {
     pt: "Oi! 😊 Só posso ajudar com temas relacionados ao **Alas Tecno**, nossos aplicativos e serviços. Se você tiver dúvidas sobre nossos produtos, pode perguntar!"
 };
 
+// Try to detect which app the user is selecting from their message
+function detectAppSelection(message: string): string | null {
+    const lower = message.toLowerCase().trim();
+    for (const app of availableApps) {
+        const appLower = app.toLowerCase();
+        // Match full name, or individual words of the app name
+        if (lower.includes(appLower)) return app;
+        const appWords = appLower.split(/\s+/);
+        if (appWords.some(w => w.length > 2 && lower.includes(w))) return app;
+    }
+    // Match by number (1, 2, 3...)
+    const num = parseInt(lower);
+    if (!isNaN(num) && num >= 1 && num <= availableApps.length) {
+        return availableApps[num - 1];
+    }
+    return null;
+}
+
+function getAppSelectionMessage(language: SupportedLanguage): string {
+    const appList = availableApps.map((app, i) => `  ${i + 1}. **${app}**`).join('\n');
+    const msgs: Record<SupportedLanguage, string> = {
+        es: `¿Sobre cuál de nuestras apps necesitás ayuda?\n\n${appList}\n\nEscribí el nombre o número de la app 👆`,
+        en: `Which of our apps do you need help with?\n\n${appList}\n\nType the name or number of the app 👆`,
+        pt: `Com qual dos nossos apps você precisa de ajuda?\n\n${appList}\n\nDigite o nome ou número do app 👆`
+    };
+    return msgs[language];
+}
+
 export async function handleSupportMessage(userMessage: string, userName: any, category: string, supportEmail: string, sessionLanguage?: string, sessionId?: string): Promise<SupportResponse> {
     const stateKey = sessionId || 'default';
     let state = conversationStates.get(stateKey) || { language: (sessionLanguage || 'es') as SupportedLanguage, history: [] };
@@ -201,7 +234,44 @@ export async function handleSupportMessage(userMessage: string, userName: any, c
         return { found: false, message: offTopicMsg, needsHumanSupport: false, category: 'off_topic', isLead: false };
     }
 
-    const context = searchRelevantContext(userMessage);
+    // --- APP SELECTION FLOW ---
+    // If no app selected yet, try to detect from the message or ask the user
+    if (!state.selectedApp) {
+        const detected = detectAppSelection(userMessage);
+        if (detected) {
+            state.selectedApp = detected;
+            conversationStates.set(stateKey, state);
+            const confirmMsgs: Record<SupportedLanguage, string> = {
+                es: `Perfecto, te ayudo con **${detected}** 🚀 ¿Qué necesitás saber?`,
+                en: `Got it, I'll help you with **${detected}** 🚀 What do you need?`,
+                pt: `Beleza, vou te ajudar com **${detected}** 🚀 O que você precisa?`
+            };
+            return { found: true, message: confirmMsgs[state.language], needsHumanSupport: false, category: 'app_selection', isLead: false };
+        }
+        // Check if it's a greeting or general question — ask for app
+        const isGreeting = /^(hola|buenas|buenos|hey|hello|hi|olá|oi)\b/i.test(userMessage.trim());
+        if (isGreeting || state.history.length === 0) {
+            conversationStates.set(stateKey, state);
+            const appMsg = getAppSelectionMessage(state.language);
+            return { found: true, message: appMsg, needsHumanSupport: false, category: 'app_selection', isLead: false };
+        }
+        // If topic seems related to a specific app but wasn't detected, ask
+        conversationStates.set(stateKey, state);
+        const appMsg = getAppSelectionMessage(state.language);
+        return { found: true, message: appMsg, needsHumanSupport: false, category: 'app_selection', isLead: false };
+    }
+
+    // Allow user to switch app
+    if (/^(cambiar|otra|switch|change|trocar|mudar)\s*(app)?/i.test(userMessage.trim())) {
+        state.selectedApp = undefined;
+        state.history = [];
+        conversationStates.set(stateKey, state);
+        const appMsg = getAppSelectionMessage(state.language);
+        return { found: true, message: appMsg, needsHumanSupport: false, category: 'app_selection', isLead: false };
+    }
+
+    // --- NORMAL FLOW: search only in main + selected app ---
+    const context = searchRelevantContext(userMessage, state.selectedApp);
     const response = await generateHumanResponse(userMessage, context, userName, state.history, state.language);
 
     state.history.push({ role: 'user', content: userMessage }, { role: 'assistant', content: response });
@@ -215,15 +285,16 @@ export async function handleSupportMessage(userMessage: string, userName: any, c
 }
 
 export function getWelcomeMessage(userName: any, category: string, userLanguage?: string): string {
-    // CORRECCIÓN: Validar que userName sea un string, si es objeto o nulo, usar Visitante
     const safeName = (typeof userName === 'string' && userName !== '[object Object]') ? userName : 'Visitante';
+    const lang = (userLanguage || 'es') as SupportedLanguage;
+    const appList = availableApps.map((app, i) => `  ${i + 1}. **${app}**`).join('\n');
 
-    const msgs = {
-        es: `¡Hola${safeName !== 'Visitante' ? `, ${safeName}` : ''}! 👋 Soy el experto de **Alas Tecno**. ¿Buscás automatizar tu negocio o necesitás soporte?`,
-        en: `Hello! 👋 I'm the **Alas Tecno** expert. Looking to automate or need support?`,
-        pt: `Olá! 👋 Sou o especialista da **Alas Tecno**. Quer automatizar seu negócio o precisa de suporte?`
+    const msgs: Record<SupportedLanguage, string> = {
+        es: `¡Hola${safeName !== 'Visitante' ? `, ${safeName}` : ''}! 👋 Soy el experto de **Alas Tecno**.\n\n¿Sobre cuál de nuestras apps necesitás ayuda?\n\n${appList}\n\nEscribí el nombre o número de la app 👆`,
+        en: `Hello${safeName !== 'Visitante' ? `, ${safeName}` : ''}! 👋 I'm the **Alas Tecno** expert.\n\nWhich of our apps do you need help with?\n\n${appList}\n\nType the name or number of the app 👆`,
+        pt: `Olá${safeName !== 'Visitante' ? `, ${safeName}` : ''}! 👋 Sou o especialista da **Alas Tecno**.\n\nCom qual dos nossos apps você precisa de ajuda?\n\n${appList}\n\nDigite o nome ou número do app 👆`
     };
-    return msgs[(userLanguage || 'es') as SupportedLanguage];
+    return msgs[lang];
 }
 
 export function getAvailableCategories() { return [{ id: 'general', name: 'Soporte & Ventas' }]; }
