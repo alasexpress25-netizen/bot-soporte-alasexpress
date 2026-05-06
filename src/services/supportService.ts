@@ -15,6 +15,7 @@ interface ConversationState {
     language: SupportedLanguage;
     history: { role: 'user' | 'assistant'; content: string }[];
     selectedApp?: string;
+    context?: 'lavisual' | 'alastecno';
 }
 
 const conversationStates = new Map<string, ConversationState>();
@@ -110,7 +111,7 @@ function searchRelevantContext(query: string, selectedApp?: string): string {
     return result;
 }
 
-async function generateHumanResponse(userMessage: string, context: string, userName: any, history: { role: 'user' | 'assistant'; content: string }[], language: SupportedLanguage): Promise<string> {
+async function generateHumanResponse(userMessage: string, context: string, userName: any, history: { role: 'user' | 'assistant'; content: string }[], language: SupportedLanguage, chatContext?: 'lavisual' | 'alastecno'): Promise<string> {
     if (!groq) return "IA no configurada.";
 
     // Limpieza de nombre por seguridad
@@ -126,13 +127,22 @@ async function generateHumanResponse(userMessage: string, context: string, userN
         ? `\n\nDOCUMENTACIÓN INTERNA (basá tus respuestas en esta información, NO inventes datos):\n${context}`
         : '';
 
-    const systemPrompt = `Eres el Asistente Experto de AlasTecno.
+    // System prompt dinámico según contexto del widget
+    const systemPrompt = chatContext === 'lavisual'
+        ? `Eres el asistente de La Visual, empresa de marketing estratégico en Brasil/Argentina.
+    Servicios: tráfego pago, posicionamiento, mídia em telas físicas, consultoria.
+    IDIOMA OBLIGATORIO: ${langInstructions[language]}
+    INSTRUCCIÓN CRÍTICA: Si hay documentación interna disponible, usá ESA información para responder. NO inventes información que no esté en los documentos.
+    Tono: profesional, directo, orientado a resultados.
+    Usuario: ${safeName}${docsSection}`
+        : `Eres el Asistente Experto de AlasTecno.
     IDIOMA OBLIGATORIO: ${langInstructions[language]}
     REGLA DE ORO: Solo puedes hablar sobre AlasTecno y sus servicios tecnológicos.
     INSTRUCCIÓN CRÍTICA: Si hay documentación interna disponible, usá ESA información para responder. NO inventes información que no esté en los documentos.
     DATOS DE CONTACTO OFICIALES (usá SIEMPRE estos datos, NUNCA inventes otros):
     - WhatsApp: +54 9 11 3465-9651
     - Email: contacto@alastecno.com
+    Tono: amigable y técnico.
     Usuario: ${safeName}${docsSection}`;
 
     try {
@@ -233,12 +243,17 @@ function getAppSelectionMessage(language: SupportedLanguage): string {
     return msgs[language];
 }
 
-export async function handleSupportMessage(userMessage: string, userName: any, category: string, supportEmail: string, sessionLanguage?: string, sessionId?: string): Promise<SupportResponse> {
+export async function handleSupportMessage(userMessage: string, userName: any, category: string, supportEmail: string, sessionLanguage?: string, sessionId?: string, chatContext?: 'lavisual' | 'alastecno'): Promise<SupportResponse> {
     const stateKey = sessionId || 'default';
     let state = conversationStates.get(stateKey) || { language: (sessionLanguage || 'es') as SupportedLanguage, history: [] };
 
     if (sessionLanguage && ['es', 'en', 'pt'].includes(sessionLanguage)) {
         state.language = sessionLanguage as SupportedLanguage;
+    }
+
+    // Guardar/actualizar el contexto del widget en el estado de sesión
+    if (chatContext) {
+        state.context = chatContext;
     }
 
     // Filter off-topic messages WITHOUT consuming an API request
@@ -285,7 +300,7 @@ export async function handleSupportMessage(userMessage: string, userName: any, c
 
     // --- NORMAL FLOW: search only in main + selected app ---
     const context = searchRelevantContext(userMessage, state.selectedApp);
-    const response = await generateHumanResponse(userMessage, context, userName, state.history, state.language);
+    const response = await generateHumanResponse(userMessage, context, userName, state.history, state.language, state.context);
 
     state.history.push({ role: 'user', content: userMessage }, { role: 'assistant', content: response });
     if (state.history.length > 8) state.history.splice(0, 2);
