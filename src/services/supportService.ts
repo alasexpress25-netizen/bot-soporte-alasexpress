@@ -1,5 +1,5 @@
 /**
- * Servicio de IA para Soporte y VENTAS - Versión 5.7 "FIX NAME BUG"
+ * Servicio de IA para Soporte y VENTAS - Versión 5.8 "LAVISUAL FIX"
  */
 
 import Groq from 'groq-sdk';
@@ -42,7 +42,6 @@ function loadHelpDocuments(): void {
     const docsPath = path.join(__dirname, '..', '..', 'docs');
     if (!fs.existsSync(docsPath)) return;
     helpDocuments.clear();
-    // Scan ALL subdirectories dynamically instead of a hardcoded list
     const subdirs = fs.readdirSync(docsPath, { withFileTypes: true })
         .filter(d => d.isDirectory())
         .map(d => d.name);
@@ -71,11 +70,9 @@ function searchRelevantContext(query: string, selectedApp?: string): string {
     if (words.length === 0) return '';
     const matches: { doc: HelpDocument; score: number }[] = [];
     for (const [key, doc] of helpDocuments) {
-        // If 'General' selected, only search main/
         if (selectedApp === GENERAL_OPTION) {
             if (doc.category !== 'main') continue;
         } else if (selectedApp) {
-            // Only search in 'main' + selected app
             if (doc.category !== 'main' && doc.category !== selectedApp) continue;
         }
         let score = 0;
@@ -93,7 +90,6 @@ function searchRelevantContext(query: string, selectedApp?: string): string {
         });
         if (score > 0) matches.push({ doc, score });
     }
-    // Always include main docs with low priority for general context
     if (matches.length === 0) {
         for (const [key, doc] of helpDocuments) {
             if (doc.category === 'main') matches.push({ doc, score: 1 });
@@ -114,7 +110,6 @@ function searchRelevantContext(query: string, selectedApp?: string): string {
 async function generateHumanResponse(userMessage: string, context: string, userName: any, history: { role: 'user' | 'assistant'; content: string }[], language: SupportedLanguage, chatContext?: 'lavisual' | 'alastecno'): Promise<string> {
     if (!groq) return "IA no configurada.";
 
-    // Limpieza de nombre por seguridad
     const safeName = (typeof userName === 'string') ? userName : 'Cliente';
 
     const langInstructions = {
@@ -127,7 +122,6 @@ async function generateHumanResponse(userMessage: string, context: string, userN
         ? `\n\nDOCUMENTACIÓN INTERNA (basá tus respuestas en esta información, NO inventes datos):\n${context}`
         : '';
 
-    // System prompt dinámico según contexto del widget
     const systemPrompt = chatContext === 'lavisual'
         ? `Eres el asistente de La Visual, empresa de marketing estratégico en Brasil/Argentina.
     Servicios: tráfego pago, posicionamiento, mídia em telas físicas, consultoria.
@@ -158,7 +152,7 @@ async function generateHumanResponse(userMessage: string, context: string, userN
         });
         return completion.choices[0].message.content || "Sin respuesta.";
     } catch (error: any) {
-        console.error('[AI Error]', error?.message || error, error?.status || '', error?.error?.message || '');
+        console.error('[AI Error]', error?.message || error);
         return `Ups, tuve un problema técnico. ¿Podés intentar de nuevo?`;
     }
 }
@@ -171,12 +165,9 @@ export interface SupportResponse {
     isLead?: boolean;
 }
 
-// Keywords por contexto — corre GRATIS antes de llamar a la IA
 const topicKeywords = {
     alastecno: [
-        // Marca & apps
         'alas', 'tecno', 'alastecno', 'express', 'delivery', 'resto', 'lavcar',
-        // Soporte
         'app', 'aplicacion', 'aplicación', 'soporte', 'ayuda', 'help', 'support',
         'problema', 'error', 'falla', 'fallo', 'bug', 'no funciona', 'no carga',
         'no anda', 'no abre', 'se cierra', 'se traba', 'lento',
@@ -187,18 +178,14 @@ const topicKeywords = {
         'servidor', 'server', 'api', 'firebase', 'supabase', 'railway', 'deploy', 'hosting',
         'menu', 'menú', 'cocina', 'restaurante', 'turno', 'reserva', 'agenda',
         'vehiculo', 'vehículo', 'lavado', 'servicio',
-        // Comercial
         'precio', 'costo', 'comprar', 'contratar', 'quiero', 'vender', 'demo',
         'cotizacion', 'cotización', 'bot', 'chatbot', 'automatizar', 'web', 'pagina', 'sitio',
-        // Saludos generales
         'hola', 'buenas', 'buen dia', 'buenos dias', 'hello', 'hi', 'hey', 'olá', 'oi',
         'gracias', 'thanks', 'obrigado', 'chau', 'adios', 'bye',
         'info', 'información', 'informacion', 'contacto', 'whatsapp', 'email', 'correo'
     ],
     lavisual: [
-        // Marca
         'visual', 'lavisual', 'la visual',
-        // Servicios
         'marketing', 'trafico', 'tráfico', 'trafego', 'tráfego',
         'pantalla', 'tela', 'screen', 'midia', 'mídia', 'publicidad', 'publicidade', 'advertising',
         'posicionamiento', 'posicionamento', 'positioning',
@@ -206,12 +193,10 @@ const topicKeywords = {
         'campana', 'campaña', 'campaign', 'anuncio', 'anunciar',
         'meta', 'facebook', 'instagram', 'google', 'ads', 'redes', 'social',
         'estrategia', 'estratégia', 'strategy', 'consultor', 'consultoria',
-        'diagnostico', 'diagnóstico', 'diagnostico', 'auditoria',
+        'diagnostico', 'diagnóstico', 'auditoria',
         'resultado', 'conversion', 'conversión', 'roi', 'leads', 'cliente',
-        // Comercial
         'precio', 'costo', 'contratar', 'quiero', 'demo', 'presupuesto', 'orcamento', 'orçamento',
         'plan', 'servicio', 'servico', 'serviço',
-        // Saludos generales
         'hola', 'buenas', 'buen dia', 'buenos dias', 'hello', 'hi', 'hey', 'olá', 'oi',
         'gracias', 'thanks', 'obrigado', 'chau', 'adios', 'bye',
         'info', 'información', 'informacion', 'contacto', 'whatsapp', 'email'
@@ -220,9 +205,7 @@ const topicKeywords = {
 
 function isOnTopic(message: string, chatContext?: 'lavisual' | 'alastecno'): boolean {
     const lower = message.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-    // Mensajes cortos (saludos, una palabra) — siempre pasan
     if (lower.split(/\s+/).length <= 3) return true;
-    // Filtrar según el contexto del widget
     const keywords = topicKeywords[chatContext || 'alastecno'];
     return keywords.some(kw => lower.includes(kw));
 }
@@ -230,8 +213,8 @@ function isOnTopic(message: string, chatContext?: 'lavisual' | 'alastecno'): boo
 const offTopicResponses: Record<string, Record<SupportedLanguage, string>> = {
     alastecno: {
         es: '¡Hola! 😊 Solo puedo ayudarte con temas relacionados a **Alas Tecno**, nuestras aplicaciones y servicios. Si tenés alguna consulta sobre nuestros productos, ¡preguntame con confianza!',
-        en: "Hi! 😊 I can only help you with topics related to **Alas Tecno**, our apps and services. If you have any questions about our products, feel free to ask!",
-        pt: "Oi! 😊 Só posso ajudar com temas relacionados ao **Alas Tecno**, nossos aplicativos e serviços. Se você tiver dúvidas sobre nossos produtos, pode perguntar!"
+        en: "Hi! 😊 I can only help you with topics related to **Alas Tecno**, our apps and services. Feel free to ask!",
+        pt: "Oi! 😊 Só posso ajudar com temas relacionados ao **Alas Tecno**, nossos aplicativos e serviços. Pode perguntar!"
     },
     lavisual: {
         es: '¡Hola! 😊 Solo puedo ayudarte con temas relacionados a **La Visual** y nuestros servicios de marketing. ¿Tenés alguna consulta sobre tráfico pago, pantallas o posicionamiento de marca?',
@@ -240,19 +223,15 @@ const offTopicResponses: Record<string, Record<SupportedLanguage, string>> = {
     }
 };
 
-// Try to detect which app the user is selecting from their message
 function detectAppSelection(message: string): string | null {
     const lower = message.toLowerCase().trim();
-    // Match 'general', 'web', 'pagina' → Alas Tecno (General)
     if (/^(general|web|p[aá]gina|sitio|alastecno|alas tecno)$/i.test(lower.trim())) {
         return GENERAL_OPTION;
     }
-    // Match by number (1, 2, 3...)
     const num = parseInt(lower);
     if (!isNaN(num) && num >= 1 && num <= availableApps.length) {
         return availableApps[num - 1];
     }
-    // Match app names (skip the General option for text matching since it's handled above)
     for (const app of availableApps) {
         if (app === GENERAL_OPTION) continue;
         const appLower = app.toLowerCase();
@@ -273,7 +252,15 @@ function getAppSelectionMessage(language: SupportedLanguage): string {
     return msgs[language];
 }
 
-export async function handleSupportMessage(userMessage: string, userName: any, category: string, supportEmail: string, sessionLanguage?: string, sessionId?: string, chatContext?: 'lavisual' | 'alastecno'): Promise<SupportResponse> {
+export async function handleSupportMessage(
+    userMessage: string,
+    userName: any,
+    category: string,
+    supportEmail: string,
+    sessionLanguage?: string,
+    sessionId?: string,
+    chatContext?: 'lavisual' | 'alastecno'
+): Promise<SupportResponse> {
     const stateKey = sessionId || 'default';
     let state = conversationStates.get(stateKey) || { language: (sessionLanguage || 'es') as SupportedLanguage, history: [] };
 
@@ -281,19 +268,33 @@ export async function handleSupportMessage(userMessage: string, userName: any, c
         state.language = sessionLanguage as SupportedLanguage;
     }
 
-    // Guardar/actualizar el contexto del widget en el estado de sesión
     if (chatContext) {
         state.context = chatContext;
     }
 
-    // Filter off-topic messages WITHOUT consuming an API request
+    // Filter off-topic messages
     if (!isOnTopic(userMessage, state.context)) {
         const offTopicMsg = offTopicResponses[state.context || 'alastecno'][state.language];
         return { found: false, message: offTopicMsg, needsHumanSupport: false, category: 'off_topic', isLead: false };
     }
 
-    // --- APP SELECTION FLOW ---
-    // If no app selected yet, try to detect from the message or ask the user
+    // ── LA VISUAL: sin flujo de selección de app, ir directo a la IA ──
+    if (state.context === 'lavisual') {
+        // Marcar una app genérica para que searchRelevantContext no filtre nada
+        const context = searchRelevantContext(userMessage, undefined);
+        const response = await generateHumanResponse(userMessage, context, userName, state.history, state.language, 'lavisual');
+
+        state.history.push({ role: 'user', content: userMessage }, { role: 'assistant', content: response });
+        if (state.history.length > 8) state.history.splice(0, 2);
+        conversationStates.set(stateKey, state);
+
+        const commercialKeywords = ['precio', 'costo', 'contratar', 'quiero', 'presupuesto', 'orçamento', 'orcamento', 'demo', 'diagnostico', 'diagnóstico'];
+        const isLead = commercialKeywords.some(kw => userMessage.toLowerCase().includes(kw));
+
+        return { found: context.length > 0, message: response, needsHumanSupport: isLead, category: 'lavisual_sales', isLead };
+    }
+
+    // ── ALAS TECNO: flujo de selección de app ──
     if (!state.selectedApp) {
         const detected = detectAppSelection(userMessage);
         if (detected) {
@@ -306,17 +307,13 @@ export async function handleSupportMessage(userMessage: string, userName: any, c
             };
             return { found: true, message: confirmMsgs[state.language], needsHumanSupport: false, category: 'app_selection', isLead: false };
         }
-        // Check if it's a greeting or general question — ask for app
         const isGreeting = /^(hola|buenas|buenos|hey|hello|hi|olá|oi)\b/i.test(userMessage.trim());
         if (isGreeting || state.history.length === 0) {
             conversationStates.set(stateKey, state);
-            const appMsg = getAppSelectionMessage(state.language);
-            return { found: true, message: appMsg, needsHumanSupport: false, category: 'app_selection', isLead: false };
+            return { found: true, message: getAppSelectionMessage(state.language), needsHumanSupport: false, category: 'app_selection', isLead: false };
         }
-        // If topic seems related to a specific app but wasn't detected, ask
         conversationStates.set(stateKey, state);
-        const appMsg = getAppSelectionMessage(state.language);
-        return { found: true, message: appMsg, needsHumanSupport: false, category: 'app_selection', isLead: false };
+        return { found: true, message: getAppSelectionMessage(state.language), needsHumanSupport: false, category: 'app_selection', isLead: false };
     }
 
     // Allow user to switch app
@@ -324,11 +321,10 @@ export async function handleSupportMessage(userMessage: string, userName: any, c
         state.selectedApp = undefined;
         state.history = [];
         conversationStates.set(stateKey, state);
-        const appMsg = getAppSelectionMessage(state.language);
-        return { found: true, message: appMsg, needsHumanSupport: false, category: 'app_selection', isLead: false };
+        return { found: true, message: getAppSelectionMessage(state.language), needsHumanSupport: false, category: 'app_selection', isLead: false };
     }
 
-    // --- NORMAL FLOW: search only in main + selected app ---
+    // Normal flow
     const context = searchRelevantContext(userMessage, state.selectedApp);
     const response = await generateHumanResponse(userMessage, context, userName, state.history, state.language, state.context);
 
@@ -342,15 +338,28 @@ export async function handleSupportMessage(userMessage: string, userName: any, c
     return { found: context.length > 0, message: response, needsHumanSupport: isLead, category: 'smart_sales', isLead };
 }
 
-export function getWelcomeMessage(userName: any, category: string, userLanguage?: string): string {
+// ── FIX: ahora acepta chatContext para personalizar el saludo ──
+export function getWelcomeMessage(userName: any, category: string, userLanguage?: string, chatContext?: 'lavisual' | 'alastecno'): string {
     const safeName = (typeof userName === 'string' && userName !== '[object Object]') ? userName : 'Visitante';
     const lang = (userLanguage || 'es') as SupportedLanguage;
-    const appList = availableApps.map((app, i) => `  ${i + 1}. **${app}**`).join('\n');
+    const name = safeName !== 'Visitante' ? `, ${safeName}` : '';
 
+    // ── LA VISUAL ──
+    if (chatContext === 'lavisual') {
+        const msgs: Record<SupportedLanguage, string> = {
+            es: `¡Hola${name}! 👋 Soy el asistente de **La Visual**.\n\n¿En qué te puedo ayudar hoy? Contame sobre tu negocio y te orientamos con nuestros servicios de marketing.`,
+            en: `Hello${name}! 👋 I'm the **La Visual** assistant.\n\nHow can I help you today? Tell me about your business and we'll guide you through our marketing services.`,
+            pt: `Olá${name}! 👋 Sou o assistente da **La Visual**.\n\nComo posso te ajudar hoje? Conta sobre o seu negócio e te orientamos com nossos serviços de marketing.`
+        };
+        return msgs[lang];
+    }
+
+    // ── ALAS TECNO (default) ──
+    const appList = availableApps.map((app, i) => `  ${i + 1}. **${app}**`).join('\n');
     const msgs: Record<SupportedLanguage, string> = {
-        es: `¡Hola${safeName !== 'Visitante' ? `, ${safeName}` : ''}! 👋 Soy el experto de **Alas Tecno**.\n\n¿Sobre cuál de nuestras apps necesitás ayuda?\n\n${appList}\n\nEscribí el nombre o número de la app 👆`,
-        en: `Hello${safeName !== 'Visitante' ? `, ${safeName}` : ''}! 👋 I'm the **Alas Tecno** expert.\n\nWhich of our apps do you need help with?\n\n${appList}\n\nType the name or number of the app 👆`,
-        pt: `Olá${safeName !== 'Visitante' ? `, ${safeName}` : ''}! 👋 Sou o especialista da **Alas Tecno**.\n\nCom qual dos nossos apps você precisa de ajuda?\n\n${appList}\n\nDigite o nome ou número do app 👆`
+        es: `¡Hola${name}! 👋 Soy el experto de **Alas Tecno**.\n\n¿Sobre cuál de nuestras apps necesitás ayuda?\n\n${appList}\n\nEscribí el nombre o número de la app 👆`,
+        en: `Hello${name}! 👋 I'm the **Alas Tecno** expert.\n\nWhich of our apps do you need help with?\n\n${appList}\n\nType the name or number of the app 👆`,
+        pt: `Olá${name}! 👋 Sou o especialista da **Alas Tecno**.\n\nCom qual dos nossos apps você precisa de ajuda?\n\n${appList}\n\nDigite o nome ou número do app 👆`
     };
     return msgs[lang];
 }
