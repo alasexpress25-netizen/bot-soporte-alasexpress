@@ -1,13 +1,6 @@
 /**
  * Bot de Soporte Web para Alas Tecno
  * Versión 2.0 - Plataforma Web (sin WhatsApp)
- *
- * Características:
- * - Chat web embebible en cualquier sitio
- * - Busca soluciones en documentos de ayuda (GRATIS)
- * - Usa IA solo cuando es necesario (económico)
- * - Organización de documentos por carpetas
- * - Widget embebible para Hostinger
  */
 
 import * as path from 'path';
@@ -25,7 +18,6 @@ import {
 } from './services/supportService';
 import { Request, Response } from 'express';
 
-// Cargar variables de entorno
 require('dotenv').config({ path: path.resolve(__dirname, '..', '.env') });
 
 const PORT = parseInt(process.env.PORT || '3000', 10);
@@ -42,10 +34,7 @@ console.log(`
 ╚════════════════════════════════════════════════════════════╝
 `);
 
-// Inicializar IA y documentos
 initializeAI();
-
-// ==================== SERVIDOR EXPRESS + SOCKET.IO ====================
 
 const app = express();
 const httpServer = http.createServer(app);
@@ -61,14 +50,14 @@ app.use(cors({ origin: ALLOWED_ORIGINS }));
 app.use(express.json());
 app.use(express.static(publicPath));
 
-// ==================== SESIONES DE CHAT ====================
+// ==================== SESIONES ====================
 
 interface ChatSession {
     id: string;
     userName: string;
     category?: string;
     language?: string;
-    context?: 'lavisual' | 'alastecno'; // 👈 NUEVO: contexto del widget
+    context?: 'lavisual' | 'alastecno';
     messages: { role: 'user' | 'bot'; content: string; timestamp: Date }[];
     createdAt: Date;
     lastActivity: Date;
@@ -76,7 +65,6 @@ interface ChatSession {
 
 const chatSessions = new Map<string, ChatSession>();
 
-// Limpiar sesiones inactivas cada hora
 setInterval(() => {
     const now = new Date();
     for (const [id, session] of chatSessions) {
@@ -88,46 +76,33 @@ setInterval(() => {
     }
 }, 60 * 60 * 1000);
 
-// ==================== RUTAS API ====================
+// ==================== RUTAS ====================
 
-// Página principal - Chat embebido
 app.get('/', (req: Request, res: Response) => {
     res.sendFile(path.join(publicPath, 'index.html'));
 });
 
-// Chat standalone
 app.get('/chat', (req: Request, res: Response) => {
     res.sendFile(path.join(publicPath, 'chat.html'));
 });
 
-// Widget embebible (JavaScript)
 app.get('/widget.js', (req: Request, res: Response) => {
     res.sendFile(path.join(publicPath, 'widget.js'));
 });
 
-// API: Estado del bot
 app.get('/api/health', (req: Request, res: Response) => {
-    res.json({
-        status: 'online',
-        version: '2.0.0',
-        siteName: SITE_NAME,
-        timestamp: new Date().toISOString()
-    });
+    res.json({ status: 'online', version: '2.0.0', siteName: SITE_NAME, timestamp: new Date().toISOString() });
 });
 
-// API: Categorías disponibles
 app.get('/api/categories', (req: Request, res: Response) => {
-    const categories = getAvailableCategories();
-    res.json({ categories });
+    res.json({ categories: getAvailableCategories() });
 });
 
-// API: Recargar documentos de ayuda
 app.post('/api/reload-docs', (req: Request, res: Response) => {
     reloadDocuments();
     res.json({ success: true, message: 'Documentos recargados' });
 });
 
-// API: Estadísticas (para admin)
 app.get('/api/stats', (req: Request, res: Response) => {
     res.json({
         activeSessions: chatSessions.size,
@@ -136,25 +111,24 @@ app.get('/api/stats', (req: Request, res: Response) => {
     });
 });
 
-// ==================== SOCKET.IO - CHAT EN TIEMPO REAL ====================
+// ==================== SOCKET.IO ====================
 
 io.on('connection', (socket) => {
     console.log(`🔌 Cliente conectado: ${socket.id}`);
 
-    // Iniciar chat
     socket.on('start_chat', async (data: { userName: string; category?: string; language?: string; context?: 'lavisual' | 'alastecno' }) => {
         const sessionId = uuidv4();
         const userName = data.userName || 'Visitante';
         const category = data.category || 'main';
         const language = data.language || 'es';
-        const context = data.context || 'alastecno'; // 👈 NUEVO: leer contexto del front
+        const context = data.context || 'alastecno';
 
         const session: ChatSession = {
             id: sessionId,
             userName,
             category,
             language,
-            context, // 👈 NUEVO: guardar en sesión
+            context,
             messages: [],
             createdAt: new Date(),
             lastActivity: new Date()
@@ -163,8 +137,8 @@ io.on('connection', (socket) => {
         chatSessions.set(sessionId, session);
         socket.join(sessionId);
 
-        // Enviar mensaje de bienvenida en el idioma del usuario
-        const welcomeMsg = getWelcomeMessage(userName, category, language);
+        // ── FIX: pasar context a getWelcomeMessage ──
+        const welcomeMsg = getWelcomeMessage(userName, category, language, context);
         session.messages.push({ role: 'bot', content: welcomeMsg, timestamp: new Date() });
 
         socket.emit('chat_started', {
@@ -176,7 +150,6 @@ io.on('connection', (socket) => {
         console.log(`💬 Chat iniciado: ${sessionId.substring(0, 8)} - ${userName} (${category}) [${language}] [ctx:${context}]`);
     });
 
-    // Mensaje del usuario
     socket.on('user_message', async (data: { sessionId: string; message: string }) => {
         const session = chatSessions.get(data.sessionId);
 
@@ -191,11 +164,9 @@ io.on('connection', (socket) => {
         session.lastActivity = new Date();
         session.messages.push({ role: 'user', content: userMessage, timestamp: new Date() });
 
-        // Indicador de escritura
         socket.emit('bot_typing', { typing: true });
 
         try {
-            // Procesar mensaje con contexto del widget 👈 NUEVO: pasar session.context
             const response = await handleSupportMessage(
                 userMessage,
                 session.userName,
@@ -203,7 +174,7 @@ io.on('connection', (socket) => {
                 SUPPORT_EMAIL,
                 session.language,
                 session.id,
-                session.context // 👈 NUEVO: pasar contexto al service
+                session.context
             );
 
             session.messages.push({ role: 'bot', content: response.message, timestamp: new Date() });
@@ -217,7 +188,7 @@ io.on('connection', (socket) => {
             });
 
             if (response.needsHumanSupport) {
-                console.log(`🔔 Ticket derivado a humano - ${session.userName}`);
+                console.log(`🔔 Lead/ticket - ${session.userName} [${session.context}]`);
             }
 
         } catch (error) {
@@ -231,7 +202,6 @@ io.on('connection', (socket) => {
         }
     });
 
-    // Cambiar categoría
     socket.on('change_category', (data: { sessionId: string; category: string }) => {
         const session = chatSessions.get(data.sessionId);
         if (session) {
@@ -242,26 +212,22 @@ io.on('connection', (socket) => {
         }
     });
 
-    // Desconexión
     socket.on('disconnect', () => {
         console.log(`🔌 Cliente desconectado: ${socket.id}`);
     });
 });
 
-// ==================== INICIAR SERVIDOR ====================
+// ==================== INICIAR ====================
 
 httpServer.listen(PORT, '0.0.0.0', () => {
     console.log(`
 🌐 Servidor iniciado en puerto ${PORT}
 
 📱 URLs disponibles:
-   - Chat Principal: http://localhost:${PORT}/
+   - Chat Principal:  http://localhost:${PORT}/
    - Chat Standalone: http://localhost:${PORT}/chat
-   - Widget Script: http://localhost:${PORT}/widget.js
-   - API Health: http://localhost:${PORT}/api/health
-   - Categorías: http://localhost:${PORT}/api/categories
-
-📝 Para embeber en Hostinger:
-   <script src="https://TU-DOMINIO-RAILWAY/widget.js"></script>
+   - Widget Script:   http://localhost:${PORT}/widget.js
+   - API Health:      http://localhost:${PORT}/api/health
+   - Categorías:      http://localhost:${PORT}/api/categories
 `);
 });
