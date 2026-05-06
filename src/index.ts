@@ -68,6 +68,7 @@ interface ChatSession {
     userName: string;
     category?: string;
     language?: string;
+    context?: 'lavisual' | 'alastecno'; // 👈 NUEVO: contexto del widget
     messages: { role: 'user' | 'bot'; content: string; timestamp: Date }[];
     createdAt: Date;
     lastActivity: Date;
@@ -141,17 +142,19 @@ io.on('connection', (socket) => {
     console.log(`🔌 Cliente conectado: ${socket.id}`);
 
     // Iniciar chat
-    socket.on('start_chat', async (data: { userName: string; category?: string; language?: string }) => {
+    socket.on('start_chat', async (data: { userName: string; category?: string; language?: string; context?: 'lavisual' | 'alastecno' }) => {
         const sessionId = uuidv4();
         const userName = data.userName || 'Visitante';
         const category = data.category || 'main';
         const language = data.language || 'es';
+        const context = data.context || 'alastecno'; // 👈 NUEVO: leer contexto del front
 
         const session: ChatSession = {
             id: sessionId,
             userName,
             category,
-            language, // Guardar idioma en la sesión
+            language,
+            context, // 👈 NUEVO: guardar en sesión
             messages: [],
             createdAt: new Date(),
             lastActivity: new Date()
@@ -170,7 +173,7 @@ io.on('connection', (socket) => {
             categories: getAvailableCategories()
         });
 
-        console.log(`💬 Chat iniciado: ${sessionId.substring(0, 8)} - ${userName} (${category}) [${language}]`);
+        console.log(`💬 Chat iniciado: ${sessionId.substring(0, 8)} - ${userName} (${category}) [${language}] [ctx:${context}]`);
     });
 
     // Mensaje del usuario
@@ -192,14 +195,15 @@ io.on('connection', (socket) => {
         socket.emit('bot_typing', { typing: true });
 
         try {
-            // Procesar mensaje - usar idioma de la sesión y sessionId
+            // Procesar mensaje con contexto del widget 👈 NUEVO: pasar session.context
             const response = await handleSupportMessage(
                 userMessage,
                 session.userName,
                 session.category || 'main',
                 SUPPORT_EMAIL,
-                session.language, // Pasar idioma de la sesión
-                session.id // Pasar sessionId para mantener estado de conversación
+                session.language,
+                session.id,
+                session.context // 👈 NUEVO: pasar contexto al service
             );
 
             session.messages.push({ role: 'bot', content: response.message, timestamp: new Date() });
