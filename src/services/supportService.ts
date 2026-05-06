@@ -171,43 +171,73 @@ export interface SupportResponse {
     isLead?: boolean;
 }
 
-// Keywords that indicate the message is related to Alas Tecno / its apps / support
-const topicKeywords = [
-    // Brand & apps
-    'alas', 'tecno', 'alastecno', 'express', 'delivery', 'resto', 'service', 'lav', 'car', 'lavcar',
-    // Support topics
-    'app', 'aplicacion', 'aplicación', 'soporte', 'ayuda', 'help', 'support', 'problema', 'error', 'falla', 'fallo', 'bug',
-    'no funciona', 'no carga', 'no anda', 'no abre', 'se cierra', 'se traba', 'lento',
-    'login', 'sesion', 'sesión', 'contraseña', 'password', 'cuenta', 'registro', 'registrar',
-    'pago', 'cobro', 'mercadopago', 'factura', 'suscripcion', 'suscripción', 'plan',
-    'envio', 'envío', 'pedido', 'orden', 'seguimiento', 'tracking', 'repartidor', 'conductor',
-    'notificacion', 'notificación', 'push', 'onesignal',
-    'mapa', 'mapbox', 'ubicacion', 'ubicación', 'gps', 'dirección', 'direccion',
-    'servidor', 'server', 'api', 'firebase', 'supabase', 'railway', 'deploy', 'hosting',
-    'menu', 'menú', 'cocina', 'restaurante', 'turno', 'reserva', 'agenda',
-    'vehiculo', 'vehículo', 'lavado', 'servicio',
-    // Commercial
-    'precio', 'costo', 'comprar', 'contratar', 'quiero', 'vender', 'demo', 'cotizacion', 'cotización',
-    'bot', 'chatbot', 'automatizar', 'web', 'página', 'pagina', 'sitio',
-    // General greetings (allow these through)
-    'hola', 'buenas', 'buen dia', 'buenos dias', 'buenas tardes', 'buenas noches',
-    'hello', 'hi', 'hey', 'olá', 'oi', 'gracias', 'thanks', 'obrigado',
-    'chau', 'adios', 'adiós', 'bye', 'menu', 'temas', 'docs', 'documentos', 'documentacion', 'documentación',
-    'info', 'información', 'informacion', 'contacto', 'whatsapp', 'email', 'correo'
-];
+// Keywords por contexto — corre GRATIS antes de llamar a la IA
+const topicKeywords = {
+    alastecno: [
+        // Marca & apps
+        'alas', 'tecno', 'alastecno', 'express', 'delivery', 'resto', 'lavcar',
+        // Soporte
+        'app', 'aplicacion', 'aplicación', 'soporte', 'ayuda', 'help', 'support',
+        'problema', 'error', 'falla', 'fallo', 'bug', 'no funciona', 'no carga',
+        'no anda', 'no abre', 'se cierra', 'se traba', 'lento',
+        'login', 'sesion', 'sesión', 'contraseña', 'password', 'cuenta', 'registro',
+        'pago', 'cobro', 'mercadopago', 'factura', 'suscripcion', 'suscripción', 'plan',
+        'envio', 'envío', 'pedido', 'orden', 'seguimiento', 'tracking', 'repartidor',
+        'notificacion', 'notificación', 'push', 'mapa', 'ubicacion', 'ubicación', 'gps',
+        'servidor', 'server', 'api', 'firebase', 'supabase', 'railway', 'deploy', 'hosting',
+        'menu', 'menú', 'cocina', 'restaurante', 'turno', 'reserva', 'agenda',
+        'vehiculo', 'vehículo', 'lavado', 'servicio',
+        // Comercial
+        'precio', 'costo', 'comprar', 'contratar', 'quiero', 'vender', 'demo',
+        'cotizacion', 'cotización', 'bot', 'chatbot', 'automatizar', 'web', 'pagina', 'sitio',
+        // Saludos generales
+        'hola', 'buenas', 'buen dia', 'buenos dias', 'hello', 'hi', 'hey', 'olá', 'oi',
+        'gracias', 'thanks', 'obrigado', 'chau', 'adios', 'bye',
+        'info', 'información', 'informacion', 'contacto', 'whatsapp', 'email', 'correo'
+    ],
+    lavisual: [
+        // Marca
+        'visual', 'lavisual', 'la visual',
+        // Servicios
+        'marketing', 'trafico', 'tráfico', 'trafego', 'tráfego',
+        'pantalla', 'tela', 'screen', 'midia', 'mídia', 'publicidad', 'publicidade', 'advertising',
+        'posicionamiento', 'posicionamento', 'positioning',
+        'marca', 'brand', 'branding', 'identidad',
+        'campana', 'campaña', 'campaign', 'anuncio', 'anunciar',
+        'meta', 'facebook', 'instagram', 'google', 'ads', 'redes', 'social',
+        'estrategia', 'estratégia', 'strategy', 'consultor', 'consultoria',
+        'diagnostico', 'diagnóstico', 'diagnostico', 'auditoria',
+        'resultado', 'conversion', 'conversión', 'roi', 'leads', 'cliente',
+        // Comercial
+        'precio', 'costo', 'contratar', 'quiero', 'demo', 'presupuesto', 'orcamento', 'orçamento',
+        'plan', 'servicio', 'servico', 'serviço',
+        // Saludos generales
+        'hola', 'buenas', 'buen dia', 'buenos dias', 'hello', 'hi', 'hey', 'olá', 'oi',
+        'gracias', 'thanks', 'obrigado', 'chau', 'adios', 'bye',
+        'info', 'información', 'informacion', 'contacto', 'whatsapp', 'email'
+    ]
+};
 
-function isOnTopic(message: string): boolean {
+function isOnTopic(message: string, chatContext?: 'lavisual' | 'alastecno'): boolean {
     const lower = message.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-    // Short messages (greetings, single words) — let them through
+    // Mensajes cortos (saludos, una palabra) — siempre pasan
     if (lower.split(/\s+/).length <= 3) return true;
-    // Check if any topic keyword appears in the message
-    return topicKeywords.some(kw => lower.includes(kw));
+    // Filtrar según el contexto del widget
+    const keywords = topicKeywords[chatContext || 'alastecno'];
+    return keywords.some(kw => lower.includes(kw));
 }
 
-const offTopicResponses: Record<SupportedLanguage, string> = {
-    es: '¡Hola! 😊 Solo puedo ayudarte con temas relacionados a **Alas Tecno**, nuestras aplicaciones y servicios. Si tenés alguna consulta sobre nuestros productos, ¡preguntame con confianza!',
-    en: "Hi! 😊 I can only help you with topics related to **Alas Tecno**, our apps and services. If you have any questions about our products, feel free to ask!",
-    pt: "Oi! 😊 Só posso ajudar com temas relacionados ao **Alas Tecno**, nossos aplicativos e serviços. Se você tiver dúvidas sobre nossos produtos, pode perguntar!"
+const offTopicResponses: Record<string, Record<SupportedLanguage, string>> = {
+    alastecno: {
+        es: '¡Hola! 😊 Solo puedo ayudarte con temas relacionados a **Alas Tecno**, nuestras aplicaciones y servicios. Si tenés alguna consulta sobre nuestros productos, ¡preguntame con confianza!',
+        en: "Hi! 😊 I can only help you with topics related to **Alas Tecno**, our apps and services. If you have any questions about our products, feel free to ask!",
+        pt: "Oi! 😊 Só posso ajudar com temas relacionados ao **Alas Tecno**, nossos aplicativos e serviços. Se você tiver dúvidas sobre nossos produtos, pode perguntar!"
+    },
+    lavisual: {
+        es: '¡Hola! 😊 Solo puedo ayudarte con temas relacionados a **La Visual** y nuestros servicios de marketing. ¿Tenés alguna consulta sobre tráfico pago, pantallas o posicionamiento de marca?',
+        en: "Hi! 😊 I can only help you with topics related to **La Visual** and our marketing services. Any questions about paid traffic, screens or brand positioning?",
+        pt: "Oi! 😊 Só posso ajudar com temas relacionados à **La Visual** e nossos serviços de marketing. Alguma dúvida sobre tráfego pago, telas ou posicionamento de marca?"
+    }
 };
 
 // Try to detect which app the user is selecting from their message
@@ -257,8 +287,8 @@ export async function handleSupportMessage(userMessage: string, userName: any, c
     }
 
     // Filter off-topic messages WITHOUT consuming an API request
-    if (!isOnTopic(userMessage)) {
-        const offTopicMsg = offTopicResponses[state.language];
+    if (!isOnTopic(userMessage, state.context)) {
+        const offTopicMsg = offTopicResponses[state.context || 'alastecno'][state.language];
         return { found: false, message: offTopicMsg, needsHumanSupport: false, category: 'off_topic', isLead: false };
     }
 
@@ -327,4 +357,3 @@ export function getWelcomeMessage(userName: any, category: string, userLanguage?
 
 export function getAvailableCategories() { return [{ id: 'general', name: 'Soporte & Ventas' }]; }
 export function reloadDocuments(): void { loadHelpDocuments(); conversationStates.clear(); }
-
