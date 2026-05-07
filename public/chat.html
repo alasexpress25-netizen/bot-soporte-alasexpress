@@ -406,6 +406,36 @@
     }
     .contact-form button:hover { background: var(--c-primary2); }
 
+    /* ── WELCOME LANG SWITCHER ── */
+    .welcome-lang-switcher {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      margin: .25rem 0 .5rem;
+    }
+    .welcome-lang-btn {
+      background: transparent;
+      border: 1px solid var(--c-border);
+      color: var(--c-text-muted);
+      font-family: var(--font-body);
+      font-size: .7rem;
+      font-weight: 600;
+      letter-spacing: .06em;
+      padding: 6px 14px;
+      cursor: pointer;
+      transition: all .25s;
+      border-radius: var(--radius);
+    }
+    .welcome-lang-btn:hover {
+      border-color: var(--c-primary);
+      color: var(--c-primary);
+    }
+    .welcome-lang-btn.active {
+      background: var(--c-primary);
+      border-color: var(--c-primary);
+      color: var(--c-user-text);
+    }
+
     /* ── UTILS ── */
     .hidden { display: none !important; }
     .divider {
@@ -452,6 +482,14 @@
     <div class="welcome-logo" id="welcomeLogo">La Visual</div>
     <div class="gold-line-sm"></div>
     <div class="welcome-title" id="welcomeTitle">👋 Olá!</div>
+
+    <!-- Selector de idioma en pantalla de bienvenida -->
+    <div class="welcome-lang-switcher">
+      <button class="welcome-lang-btn" data-lang="es">🇪🇸 ES</button>
+      <button class="welcome-lang-btn" data-lang="pt">🇧🇷 PT</button>
+      <button class="welcome-lang-btn" data-lang="en">🇺🇸 EN</button>
+    </div>
+
     <div class="welcome-sub" id="welcomeSub">Como posso te chamar?</div>
     <input type="text" class="name-input" id="nameInput" placeholder="Seu nome..." maxlength="30" />
     <button class="start-btn" id="startBtn">Começar</button>
@@ -579,7 +617,11 @@
       document.getElementById('welcomeSub').textContent   = t.sub;
       document.getElementById('startBtn').textContent     = t.start;
       document.getElementById('messageInput').placeholder = t.placeholder;
-      document.querySelectorAll('.lang-btn').forEach(b =>
+      // Actualizar placeholder del input de nombre
+      const namePlaceholders = { es: 'Tu nombre...', pt: 'Seu nome...', en: 'Your name...' };
+      document.getElementById('nameInput').placeholder = namePlaceholders[lang] || 'Tu nombre...';
+      // Marcar activo en ambos selectores de idioma
+      document.querySelectorAll('.lang-btn, .welcome-lang-btn').forEach(b =>
         b.classList.toggle('active', b.dataset.lang === lang));
     }
 
@@ -600,6 +642,13 @@
       }
     }));
     applyLang();
+
+    // Botones de idioma en la pantalla de bienvenida
+    document.querySelectorAll('.welcome-lang-btn').forEach(b => b.addEventListener('click', () => {
+      lang = b.dataset.lang;
+      localStorage.setItem('chat_lang', lang);
+      applyLang();
+    }));
 
     /* ── REFS ── */
     const welcomeScreen   = document.getElementById('welcomeScreen');
