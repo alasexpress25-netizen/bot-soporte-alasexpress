@@ -15,6 +15,22 @@
     // NUEVO: Permite ajustar la distancia desde el fondo (por defecto 90px para no tapar WhatsApp)
     const BOTTOM_SPACING = SCRIPT?.dataset.bottom || '90px';
 
+    // NUEVO: Detección de idioma (prioridad: data-lang > html[lang] > navigator.language > 'es')
+    function detectLang() {
+        const supported = ['es', 'pt', 'en'];
+        // 1. Atributo explícito en el script: <script src="..." data-lang="es">
+        const dataLang = SCRIPT?.dataset.lang?.substring(0, 2).toLowerCase();
+        if (supported.includes(dataLang)) return dataLang;
+        // 2. Atributo lang del documento: <html lang="pt-BR">
+        const htmlLang = document.documentElement.lang?.substring(0, 2).toLowerCase();
+        if (supported.includes(htmlLang)) return htmlLang;
+        // 3. Idioma del navegador
+        const navLang = (navigator.language || navigator.userLanguage || '').substring(0, 2).toLowerCase();
+        if (supported.includes(navLang)) return navLang;
+        return 'es'; // fallback
+    }
+    const DEFAULT_LANG = detectLang();
+
     if (window.__AlasTecnoChatLoaded) return;
     window.__AlasTecnoChatLoaded = true;
 
@@ -111,7 +127,7 @@
     widget.id = 'alas-chat-widget';
     widget.innerHTML = `
         <div id="alas-chat-iframe-container">
-            <iframe id="alas-chat-iframe" src="${BOT_URL}/chat" title="Chat de Soporte"></iframe>
+            <iframe id="alas-chat-iframe" src="${BOT_URL}/chat?lang=${DEFAULT_LANG}" title="Chat de Soporte"></iframe>
         </div>
         <button id="alas-chat-button">
             <svg class="chat-icon" viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H6l-2 2V4h16v12z"/><path d="M7 9h10v2H7zm0-3h10v2H7zm0 6h7v2H7z"/></svg>
