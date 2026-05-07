@@ -560,8 +560,13 @@
     };
 
     /* ── IDIOMA ── */
-    let lang = langParam || localStorage.getItem('chat_lang') || 'pt';
-    if (!['es','pt','en'].includes(lang)) lang = 'pt';
+    function detectBrowserLang() {
+      const supported = ['es', 'pt', 'en'];
+      const navLang = (navigator.language || navigator.userLanguage || '').substring(0, 2).toLowerCase();
+      return supported.includes(navLang) ? navLang : 'es';
+    }
+    let lang = langParam || localStorage.getItem('chat_lang') || detectBrowserLang();
+    if (!['es','pt','en'].includes(lang)) lang = 'es';
 
     function applyLang() {
       const t    = texts[ctx][lang];
@@ -579,9 +584,20 @@
     }
 
     document.querySelectorAll('.lang-btn').forEach(b => b.addEventListener('click', () => {
+      const prevLang = lang;
       lang = b.dataset.lang;
       localStorage.setItem('chat_lang', lang);
       applyLang();
+
+      // Si el chat ya estaba iniciado, reiniciar sesión en el nuevo idioma
+      if (sessionId && lang !== prevLang) {
+        sessionId = null;
+        activeQRGroup = null;
+        chatMessages.innerHTML = '<div class="typing-indicator" id="typingIndicator"><span></span><span></span><span></span></div>';
+        welcomeScreen.classList.remove('hidden');
+        chatMessages.classList.add('hidden');
+        chatInputArea.classList.add('hidden');
+      }
     }));
     applyLang();
 
