@@ -134,7 +134,7 @@ async function generateHumanResponse(userMessage: string, context: string, userN
     REGLA DE ORO: Solo puedes hablar sobre AlasTecno y sus servicios tecnológicos.
     INSTRUCCIÓN CRÍTICA: Si hay documentación interna disponible, usá ESA información para responder. NO inventes información que no esté en los documentos.
     DATOS DE CONTACTO OFICIALES (usá SIEMPRE estos datos, NUNCA inventes otros):
-    - WhatsApp: +54 9 11 3465-9651
+    - WhatsApp: +55 48 99198-1937
     - Email: contacto@alastecno.com
     Tono: amigable y técnico.
     Usuario: ${safeName}${docsSection}`;
