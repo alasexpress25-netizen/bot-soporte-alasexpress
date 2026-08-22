@@ -11,21 +11,13 @@
     /* ── RESET ── */
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
-    /* ── VARIABLES POR CONTEXTO ── */
+    /* ── VARIABLES DE MARCA POR CONTEXTO (colores de acento, tipografía) ── */
     :root {
       /* La Visual (default) */
       --c-primary:   #C9A244;
       --c-primary2:  #e8c96a;
-      --c-bg:        #0a0a0a;
-      --c-surface:   #111111;
-      --c-surface2:  #191919;
-      --c-border:    rgba(201,162,68,.15);
-      --c-text:      #ffffff;
-      --c-text-muted:rgba(255,255,255,.45);
-      --c-user-msg:  #C9A244;
+      --c-user-msg:  var(--c-primary);
       --c-user-text: #020202;
-      --c-bot-msg:   #1a1a1a;
-      --c-bot-text:  #ffffff;
       --font-title:  'Cinzel', serif;
       --font-body:   'Montserrat', sans-serif;
       --radius:      4px;
@@ -34,19 +26,36 @@
     body.ctx-alastecno {
       --c-primary:   #667eea;
       --c-primary2:  #764ba2;
-      --c-bg:        #f0f2ff;
-      --c-surface:   #ffffff;
-      --c-surface2:  #f8f9ff;
-      --c-border:    rgba(102,126,234,.15);
-      --c-text:      #1a1a2e;
-      --c-text-muted:rgba(26,26,46,.45);
-      --c-user-msg:  #667eea;
+      --c-user-msg:  var(--c-primary);
       --c-user-text: #ffffff;
-      --c-bot-msg:   #ffffff;
-      --c-bot-text:  #333333;
       --font-title:  'Montserrat', sans-serif;
       --font-body:   'Montserrat', sans-serif;
       --radius:      16px;
+    }
+
+    /* ── VARIABLES DE TEMA: OSCURO / CLARO ── */
+    /* Oscuro = default (compatibilidad con look actual) */
+    body,
+    body.theme-dark {
+      --c-bg:         #0a0a0a;
+      --c-surface:    #111111;
+      --c-surface2:   #191919;
+      --c-border:     rgba(255,255,255,.12);
+      --c-text:       #ffffff;
+      --c-text-muted: rgba(255,255,255,.45);
+      --c-bot-msg:    #1a1a1a;
+      --c-bot-text:   #ffffff;
+    }
+    /* Claro: texto negro para máximo contraste */
+    body.theme-light {
+      --c-bg:         #f4f4f6;
+      --c-surface:    #ffffff;
+      --c-surface2:   #f0f0f3;
+      --c-border:     rgba(0,0,0,.14);
+      --c-text:       #000000;
+      --c-text-muted: rgba(0,0,0,.6);
+      --c-bot-msg:    #ffffff;
+      --c-bot-text:   #000000;
     }
 
     body {
@@ -56,6 +65,7 @@
       display: flex;
       flex-direction: column;
       overflow: hidden;
+      transition: background .25s ease;
     }
 
     /* ── HEADER ── */
@@ -104,6 +114,24 @@
       0%, 100% { opacity: 1; }
       50%       { opacity: .4; }
     }
+    .theme-toggle {
+      background: transparent;
+      border: 1px solid var(--c-border);
+      color: var(--c-text-muted);
+      width: 26px; height: 26px;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      border-radius: var(--radius);
+      flex-shrink: 0;
+      transition: border-color .25s, color .25s;
+    }
+    .theme-toggle:hover { border-color: var(--c-primary); color: var(--c-primary); }
+    .theme-toggle svg { width: 14px; height: 14px; }
+    .theme-toggle .icon-sun  { display: none; }
+    .theme-toggle .icon-moon { display: block; }
+    body.theme-light .theme-toggle .icon-sun  { display: block; }
+    body.theme-light .theme-toggle .icon-moon { display: none; }
+
     .lang-switcher { display: flex; gap: 4px; }
     .lang-btn {
       background: transparent;
@@ -470,6 +498,18 @@
         <span id="headerSub">Assistente online</span>
       </div>
     </div>
+    <button class="theme-toggle" id="themeToggle" type="button" aria-label="Cambiar tema oscuro/claro">
+      <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+      </svg>
+      <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="5"/>
+        <line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>
+        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+        <line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/>
+        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+      </svg>
+    </button>
     <div class="lang-switcher">
       <button class="lang-btn" data-lang="es">ES</button>
       <button class="lang-btn" data-lang="pt">PT</button>
@@ -530,6 +570,20 @@
     const langParam   = urlParams.get('lang');
 
     if (ctx === 'alastecno') document.body.classList.add('ctx-alastecno');
+
+    /* ── TEMA OSCURO/CLARO ── */
+    const themeToggleBtn = document.getElementById('themeToggle');
+    let theme = localStorage.getItem('chat_theme') || 'dark';
+    function applyTheme() {
+      document.body.classList.toggle('theme-light', theme === 'light');
+      document.body.classList.toggle('theme-dark',  theme === 'dark');
+    }
+    applyTheme();
+    themeToggleBtn.addEventListener('click', () => {
+      theme = theme === 'dark' ? 'light' : 'dark';
+      localStorage.setItem('chat_theme', theme);
+      applyTheme();
+    });
 
     /* ── QUICK-REPLY MENUS POR CONTEXTO ── */
     const menus = {
