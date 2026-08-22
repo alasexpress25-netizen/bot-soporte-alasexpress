@@ -7,7 +7,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 
 let groq: Groq | null = null;
-const MODEL_SMART = 'llama-3.3-70b-versatile';
+const MODEL_SMART = 'openai/gpt-oss-120b';
 
 type SupportedLanguage = 'es' | 'en' | 'pt';
 
