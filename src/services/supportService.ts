@@ -65,35 +65,51 @@ function loadHelpDocuments(): void {
 
 const GENERAL_OPTION = 'Alas Tecno (General)';
 
+function normalizeText(s: string): string {
+    return s.toLowerCase()
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '') // quitar acentos
+        .replace(/[^\w\s]/g, ' '); // quitar puntuación (?, ¿, !, etc.)
+}
+
 function searchRelevantContext(query: string, selectedApp?: string): string {
-    const words = query.toLowerCase().split(/\s+/).filter(w => w.length > 2);
+    const words = normalizeText(query).split(/\s+/).filter(w => w.length > 2);
     if (words.length === 0) return '';
-    const matches: { doc: HelpDocument; score: number }[] = [];
-    for (const [key, doc] of helpDocuments) {
+
+    // Filtrar universo de documentos según la app seleccionada (o todos si no hay selección)
+    const candidateDocs: HelpDocument[] = [];
+    for (const [, doc] of helpDocuments) {
         if (selectedApp === GENERAL_OPTION) {
             if (doc.category !== 'main') continue;
         } else if (selectedApp) {
             if (doc.category !== 'main' && doc.category !== selectedApp) continue;
         }
+        candidateDocs.push(doc);
+    }
+
+    const matches: { doc: HelpDocument; score: number }[] = [];
+    for (const doc of candidateDocs) {
         let score = 0;
-        const contentLower = doc.content.toLowerCase();
-        const titleLower = doc.title.toLowerCase();
-        const categoryLower = doc.category.toLowerCase();
+        const contentLower  = normalizeText(doc.content);
+        const titleLower    = normalizeText(doc.title);
+        const categoryLower = normalizeText(doc.category);
         words.forEach(w => {
             if (titleLower.includes(w)) score += 10;
             if (categoryLower.includes(w)) score += 5;
             doc.keywords.forEach(kw => {
-                if (kw === w) score += 3;
-                else if (kw.includes(w) || w.includes(kw)) score += 1;
+                const kwNorm = normalizeText(kw);
+                if (kwNorm === w) score += 3;
+                else if (kwNorm.includes(w) || w.includes(kwNorm)) score += 1;
             });
             if (contentLower.includes(w)) score += 2;
         });
         if (score > 0) matches.push({ doc, score });
     }
+
     if (matches.length === 0) {
-        for (const [key, doc] of helpDocuments) {
-            if (doc.category === 'main') matches.push({ doc, score: 1 });
-        }
+        // Fallback: priorizar SIEMPRE los docs de la app seleccionada; recién si no hay, usar 'main'
+        const appDocs  = candidateDocs.filter(d => d.category === selectedApp);
+        const mainDocs = candidateDocs.filter(d => d.category === 'main');
+        (appDocs.length > 0 ? appDocs : mainDocs).forEach(doc => matches.push({ doc, score: 1 }));
     }
     const MAX_DOC_LENGTH = 1500;
     const MAX_TOTAL_LENGTH = 6000;
@@ -107,7 +123,7 @@ function searchRelevantContext(query: string, selectedApp?: string): string {
     return result;
 }
 
-async function generateHumanResponse(userMessage: string, context: string, userName: any, history: { role: 'user' | 'assistant'; content: string }[], language: SupportedLanguage, chatContext?: 'lavisual' | 'alastecno'): Promise<string> {
+async function generateHumanResponse(userMessage: string, context: string, userName: any, history: { role: 'user' | 'assistant'; content: string }[], language: SupportedLanguage, chatContext?: 'lavisual' | 'alastecno', selectedApp?: string): Promise<string> {
     if (!groq) return "IA no configurada.";
 
     const safeName = (typeof userName === 'string') ? userName : 'Cliente';
@@ -132,7 +148,8 @@ async function generateHumanResponse(userMessage: string, context: string, userN
         : `Eres el Asistente Experto de AlasTecno.
     IDIOMA OBLIGATORIO: ${langInstructions[language]}
     REGLA DE ORO: Solo puedes hablar sobre AlasTecno y sus servicios tecnológicos.
-    INSTRUCCIÓN CRÍTICA: Si hay documentación interna disponible, usá ESA información para responder. NO inventes información que no esté en los documentos.
+    APP QUE EL USUARIO ESTÁ CONSULTANDO: ${selectedApp && selectedApp !== 'Alas Tecno (General)' ? selectedApp : 'Alas Tecno (General)'}
+    INSTRUCCIÓN CRÍTICA: Respondé específicamente sobre esa app usando la documentación provista. Si hay documentación interna disponible, usá ESA información para responder. NO inventes información que no esté en los documentos, y NO respondas con información de otra app ni de Alas Tecno en general si el usuario preguntó por una app específica.
     DATOS DE CONTACTO OFICIALES (usá SIEMPRE estos datos, NUNCA inventes otros):
     - WhatsApp: +55 48 99198-1937
     - Email: contacto@alastecno.com
@@ -326,7 +343,7 @@ export async function handleSupportMessage(
 
     // Normal flow
     const context = searchRelevantContext(userMessage, state.selectedApp);
-    const response = await generateHumanResponse(userMessage, context, userName, state.history, state.language, state.context);
+    const response = await generateHumanResponse(userMessage, context, userName, state.history, state.language, state.context, state.selectedApp);
 
     state.history.push({ role: 'user', content: userMessage }, { role: 'assistant', content: response });
     if (state.history.length > 8) state.history.splice(0, 2);
