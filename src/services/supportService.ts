@@ -5,6 +5,8 @@
 import Groq from 'groq-sdk';
 import * as fs from 'fs';
 import * as path from 'path';
+import { getPreciosTexto } from './preciosService';
+import { generateWithGemini, isGeminiConfigured } from './geminiService';
 
 let groq: Groq | null = null;
 const MODEL_SMART = 'openai/gpt-oss-120b';
@@ -33,7 +35,7 @@ let availableApps: string[] = [];
 export function initializeAI(): void {
     const apiKey = process.env.GROQ_API_KEY;
     if (apiKey) {
-        groq = new Groq({ apiKey: apiKey.trim() });
+        groq = new Groq({ apiKey: apiKey.trim(), maxRetries: 1 });
     }
     loadHelpDocuments();
 }
@@ -123,8 +125,8 @@ function searchRelevantContext(query: string, selectedApp?: string): string {
     return result;
 }
 
-async function generateHumanResponse(userMessage: string, context: string, userName: any, history: { role: 'user' | 'assistant'; content: string }[], language: SupportedLanguage, chatContext?: 'lavisual' | 'alastecno', selectedApp?: string): Promise<string> {
-    if (!groq) return "IA no configurada.";
+async function generateHumanResponse(userMessage: string, context: string, userName: any, history: { role: 'user' | 'assistant'; content: string }[], language: SupportedLanguage, chatContext?: 'lavisual' | 'alastecno', selectedApp?: string, preciosTexto: string = ''): Promise<string> {
+    if (!groq && !isGeminiConfigured()) return "IA no configurada.";
 
     const safeName = (typeof userName === 'string') ? userName : 'Cliente';
 
@@ -138,13 +140,17 @@ async function generateHumanResponse(userMessage: string, context: string, userN
         ? `\n\nDOCUMENTACIÓN INTERNA (basá tus respuestas en esta información, NO inventes datos):\n${context}`
         : '';
 
+    const preciosSection = preciosTexto.length > 0
+        ? `\n\nTABELA DE PREÇOS E PROMOÇÕES ATUAL (fonte oficial, atualizada em tempo real):\n${preciosTexto}\n\nREGRAS DE PREÇOS (obrigatórias): use SOMENTE os valores desta tabela; NUNCA invente, estime nem arredonde preços. Se um serviço tiver PROMOÇÃO, informe o preço promocional e a data limite, e mencione o preço normal. "a partir de" significa que o valor final depende do projeto. Se o serviço perguntado não estiver na tabela, diga que o valor é definido sob consulta e ofereça o diagnóstico gratuito ou o WhatsApp. Informe sempre a moeda (R$ ou US$) e o período (mensal, por sessão) quando houver. Esta tabela tem prioridade sobre qualquer outra informação de preços nos documentos.`
+        : '';
+
     const systemPrompt = chatContext === 'lavisual'
         ? `Eres el asistente de La Visual, empresa de marketing estratégico en Brasil/Argentina.
     Servicios: tráfego pago, posicionamiento, mídia em telas físicas, consultoria.
     IDIOMA OBLIGATORIO: ${langInstructions[language]}
     INSTRUCCIÓN CRÍTICA: Si hay documentación interna disponible, usá ESA información para responder. NO inventes información que no esté en los documentos.
     Tono: profesional, directo, orientado a resultados.
-    Usuario: ${safeName}${docsSection}`
+    Usuario: ${safeName}${docsSection}${preciosSection}`
         : `Eres el Asistente Experto de AlasTecno.
     IDIOMA OBLIGATORIO: ${langInstructions[language]}
     REGLA DE ORO: Solo puedes hablar sobre AlasTecno y sus servicios tecnológicos.
@@ -156,22 +162,36 @@ async function generateHumanResponse(userMessage: string, context: string, userN
     Tono: amigable y técnico.
     Usuario: ${safeName}${docsSection}`;
 
-    try {
-        const messages: any[] = [{ role: 'system', content: systemPrompt }];
-        history.slice(-4).forEach(h => messages.push({ role: h.role, content: h.content }));
-        messages.push({ role: 'user', content: userMessage });
+    const messages: any[] = [{ role: 'system', content: systemPrompt }];
+    history.slice(-4).forEach(h => messages.push({ role: h.role, content: h.content }));
+    messages.push({ role: 'user', content: userMessage });
 
-        const completion = await groq.chat.completions.create({
-            messages,
-            model: MODEL_SMART,
-            temperature: 0.5,
-            max_tokens: 800
-        });
-        return completion.choices[0].message.content || "Sin respuesta.";
-    } catch (error: any) {
-        console.error('[AI Error]', error?.message || error);
-        return `Ups, tuve un problema técnico. ¿Podés intentar de nuevo?`;
+    // 1) Groq (principal)
+    if (groq) {
+        try {
+            const completion = await groq.chat.completions.create({
+                messages,
+                model: MODEL_SMART,
+                temperature: 0.5,
+                max_tokens: 800
+            }, { timeout: 20000 });
+            const text = completion.choices[0]?.message?.content;
+            if (text && text.trim()) return text;
+            console.error('[AI] Groq devolvió respuesta vacía, probando Gemini');
+        } catch (error: any) {
+            console.error('[AI Error][Groq]', error?.status || '', error?.message || error);
+        }
     }
+
+    // 2) Gemini (respaldo automático)
+    if (isGeminiConfigured()) {
+        try {
+            return await generateWithGemini(messages, 800, 0.5);
+        } catch (error: any) {
+            console.error('[AI Error][Gemini]', error?.message || error);
+        }
+    }
+    return `Ups, tuve un problema técnico. ¿Podés intentar de nuevo?`;
 }
 
 export interface SupportResponse {
@@ -214,6 +234,10 @@ const topicKeywords = {
         'resultado', 'conversion', 'conversión', 'roi', 'leads', 'cliente',
         'precio', 'costo', 'contratar', 'quiero', 'demo', 'presupuesto', 'orcamento', 'orçamento',
         'plan', 'servicio', 'servico', 'serviço',
+        'preco', 'preço', 'valor', 'quanto', 'custa', 'cuanto', 'cuesta', 'price', 'cost',
+        'promocao', 'promoção', 'promocion', 'promoción', 'oferta', 'desconto', 'descuento', 'promo',
+        'site', 'landing', 'logo', 'hosting', 'hospedagem', 'manutencao', 'mantenimiento', 'seo',
+        'biolink', 'bot', 'formulario', 'formulário', 'pagina', 'página',
         'hola', 'buenas', 'buen dia', 'buenos dias', 'hello', 'hi', 'hey', 'olá', 'oi',
         'gracias', 'thanks', 'obrigado', 'chau', 'adios', 'bye',
         'info', 'información', 'informacion', 'contacto', 'whatsapp', 'email'
@@ -299,13 +323,14 @@ export async function handleSupportMessage(
     if (state.context === 'lavisual') {
         // Marcar una app genérica para que searchRelevantContext no filtre nada
         const context = searchRelevantContext(userMessage, undefined);
-        const response = await generateHumanResponse(userMessage, context, userName, state.history, state.language, 'lavisual');
+        const preciosTexto = await getPreciosTexto();
+        const response = await generateHumanResponse(userMessage, context, userName, state.history, state.language, 'lavisual', undefined, preciosTexto);
 
         state.history.push({ role: 'user', content: userMessage }, { role: 'assistant', content: response });
         if (state.history.length > 8) state.history.splice(0, 2);
         conversationStates.set(stateKey, state);
 
-        const commercialKeywords = ['precio', 'costo', 'contratar', 'quiero', 'presupuesto', 'orçamento', 'orcamento', 'demo', 'diagnostico', 'diagnóstico'];
+        const commercialKeywords = ['precio', 'costo', 'preco', 'preço', 'quanto', 'custa', 'valor', 'promo', 'contratar', 'quiero', 'presupuesto', 'orçamento', 'orcamento', 'demo', 'diagnostico', 'diagnóstico'];
         const isLead = commercialKeywords.some(kw => userMessage.toLowerCase().includes(kw));
 
         return { found: context.length > 0, message: response, needsHumanSupport: isLead, category: 'lavisual_sales', isLead };

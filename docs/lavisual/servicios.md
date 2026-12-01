@@ -60,12 +60,12 @@ Não é necessário nenhum investimento para solicitar o diagnóstico.
 
 ## Preços e Planos
 
-Cada estratégia é personalizada de acordo com:
+Os preços e promoções vigentes dos serviços (sites, landing pages, biolink, bots de atendimento, SEO, logotipo e branding, hospedagem, manutenção, social media, consultoria) são fornecidos ao assistente automaticamente pela tabela oficial de preços — use sempre essa tabela, nunca valores deste documento.
+
+Para serviços que não aparecem na tabela (como gestão de tráfego pago e mídia em telas físicas), o valor é personalizado e definido após o **diagnóstico gratuito**, de acordo com:
 - Porte e segmento da empresa
 - Objetivos de curto e longo prazo
 - Canais e mercados onde quer atuar
-
-Por isso, **não trabalhamos com tabelas de preço fixas**. O valor é definido após o diagnóstico gratuito, quando entendemos exatamente o que o cliente precisa.
 
 ---
 

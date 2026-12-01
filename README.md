@@ -33,6 +33,8 @@ Crea un archivo `.env` con:
 ```env
 PORT=3000
 GROQ_API_KEY=tu_groq_api_key
+GEMINI_API_KEY=tu_gemini_api_key   # respaldo automático si Groq falla
+# GEMINI_MODELS=gemini-3.8-flash,gemini-3.6-flash,gemini-3.5-flash-lite   # opcional
 SUPPORT_EMAIL=soporte@Alas Tecno.com
 SITE_NAME=Alas Tecno
 ALLOWED_ORIGINS=*
@@ -58,6 +60,8 @@ npm run dev
 2. Conecta tu repositorio de GitHub
 3. Agrega las variables de entorno:
    - `GROQ_API_KEY`: Tu API key de Groq
+   - `GEMINI_API_KEY`: API key de Google AI Studio (respaldo cuando Groq falla)
+   - `GEMINI_MODELS` (opcional): modelos de Gemini en orden de preferencia
    - `SUPPORT_EMAIL`: Email de soporte
    - `SITE_NAME`: Nombre de tu sitio
 4. Railway detectará el Dockerfile automáticamente
