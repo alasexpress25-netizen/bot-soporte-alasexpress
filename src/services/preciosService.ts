@@ -25,6 +25,8 @@ interface ServicioPrecio {
 }
 
 let cache: { text: string; at: number } | null = null;
+let lastError: string | null = null;
+let lastOkAt: string | null = null;
 let inflight: Promise<string> | null = null;
 
 function hoyBrasil(): string {
@@ -69,11 +71,14 @@ async function fetchPrecios(): Promise<string> {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
     try {
-        const res = await fetch(url, {
-            headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` },
-            signal: ctrl.signal
-        });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        // Las claves nuevas (sb_publishable_...) no son JWT: solo van en `apikey`.
+        const headers: Record<string, string> = { apikey: SUPABASE_KEY };
+        if (!SUPABASE_KEY.startsWith('sb_')) headers.Authorization = `Bearer ${SUPABASE_KEY}`;
+        const res = await fetch(url, { headers, signal: ctrl.signal });
+        if (!res.ok) {
+            const body = (await res.text().catch(() => '')).slice(0, 200);
+            throw new Error(`HTTP ${res.status} ${body}`);
+        }
         const rows = (await res.json()) as ServicioPrecio[];
         if (!Array.isArray(rows) || rows.length === 0) return '';
         const hoy = hoyBrasil();
@@ -94,10 +99,13 @@ export async function getPreciosTexto(): Promise<string> {
         inflight = fetchPrecios()
             .then(text => {
                 cache = { text, at: Date.now() };
+                lastError = null;
+                lastOkAt = new Date().toISOString();
                 return text;
             })
             .catch(err => {
-                console.error('[Precios] Error consultando Supabase:', err?.message || err);
+                lastError = String(err?.message || err);
+                console.error('[Precios] Error consultando Supabase:', lastError);
                 return cache?.text || '';
             })
             .finally(() => { inflight = null; });
@@ -106,3 +114,17 @@ export async function getPreciosTexto(): Promise<string> {
 }
 
 export function clearPreciosCache(): void { cache = null; }
+
+/** Diagnóstico para /api/precios-status */
+export async function getPreciosStatus() {
+    clearPreciosCache();
+    const text = await getPreciosTexto();
+    return {
+        ok: text.length > 0,
+        servicios: text ? text.split('\n').length : 0,
+        lastError,
+        lastOkAt,
+        supabaseUrl: SUPABASE_URL,
+        preview: text.split('\n').slice(0, 3)
+    };
+}

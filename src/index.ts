@@ -17,6 +17,7 @@ import {
     getAvailableCategories
 } from './services/supportService';
 import { Request, Response } from 'express';
+import { getPreciosStatus } from './services/preciosService';
 
 require('dotenv').config({ path: path.resolve(__dirname, '..', '.env') });
 
@@ -92,6 +93,10 @@ app.get('/widget.js', (req: Request, res: Response) => {
 
 app.get('/api/health', (req: Request, res: Response) => {
     res.json({ status: 'online', version: '2.0.0', siteName: SITE_NAME, timestamp: new Date().toISOString() });
+});
+
+app.get('/api/precios-status', async (req: Request, res: Response) => {
+    res.json(await getPreciosStatus());
 });
 
 app.get('/api/categories', (req: Request, res: Response) => {
